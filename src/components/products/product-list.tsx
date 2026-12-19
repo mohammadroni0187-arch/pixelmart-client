@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ChevronLeft,
@@ -13,7 +14,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ProductGridSkeleton } from "./product-grid-skeleton";
 import { ProductCard } from "./product-card";
 import {
   fetchProducts,
@@ -46,41 +47,8 @@ function mergeCategories(previous: string[], incoming: string[]): string[] {
   return Array.from(merged).sort((a, b) => a.localeCompare(b));
 }
 
-const ProductGridSkeleton = () => (
-  <div
-    role="status"
-    aria-label="Loading products"
-    className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-  >
-    <span className="sr-only">Loading products…</span>
-    {Array.from({ length: 8 }, (_, index) => (
-      <div
-        key={index}
-        className="space-y-3 rounded-xl p-4 ring-1 ring-foreground/10"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <Skeleton className="size-10 rounded-lg" />
-          <Skeleton className="h-5 w-14 rounded-full" />
-        </div>
-        <Skeleton className="h-5 w-24 rounded-full" />
-        <Skeleton className="h-5 w-3/4" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-2/3" />
-        <div className="flex gap-1.5">
-          <Skeleton className="h-5 w-16 rounded-full" />
-          <Skeleton className="h-5 w-16 rounded-full" />
-          <Skeleton className="h-5 w-12 rounded-full" />
-        </div>
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="h-4 w-16" />
-        </div>
-      </div>
-    ))}
-  </div>
-);
-
 const ProductList = () => {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -191,25 +159,41 @@ const ProductList = () => {
     setPage(1);
   };
 
+  // Submitting the search (Enter or the search button) opens the full
+  // Explore Products page with the same query in the URL.
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = query.trim();
+    router.push(trimmed ? `/products?q=${encodeURIComponent(trimmed)}` : "/products");
+  };
+
   return (
     <div ref={listRef} className="scroll-mt-24 space-y-5">
       {/* Search + result count */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-sm">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
+        <form
+          role="search"
+          onSubmit={handleSearchSubmit}
+          className="relative w-full sm:max-w-sm"
+        >
+          <button
+            type="submit"
+            aria-label="Search products"
+            className="absolute left-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Search aria-hidden="true" className="size-4" />
+          </button>
           <Input
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search products, tags…"
             aria-label="Search products"
-            className="h-9 pl-8 pr-9"
+            className="h-9 pl-9 pr-9"
           />
           {query !== "" && (
             <Button
+              type="button"
               variant="ghost"
               size="icon-xs"
               aria-label="Clear search"
@@ -219,7 +203,7 @@ const ProductList = () => {
               <X className="size-3.5" aria-hidden="true" />
             </Button>
           )}
-        </div>
+        </form>
 
         {pagination && !showError && (
           <p aria-live="polite" className="text-sm text-muted-foreground">

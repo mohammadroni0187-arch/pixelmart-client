@@ -8,7 +8,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 type FooterLink = { label: string; href: string };
 
 const MARKETPLACE_LINKS: FooterLink[] = [
-  { label: "Explore Products", href: "/#products" },
+  { label: "Explore Products", href: "/products" },
   { label: "Categories", href: "/#categories" },
 ];
 

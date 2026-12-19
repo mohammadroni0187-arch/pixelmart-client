@@ -37,11 +37,40 @@ export interface ProductsResponse {
   products: Product[];
 }
 
+/** Server-side sort options exposed by GET /api/products (`sort` param). */
+export type ProductSort =
+  | "newest"
+  | "price_asc"
+  | "price_desc"
+  | "best_selling";
+
+export const DEFAULT_PRODUCT_SORT: ProductSort = "newest";
+
+export const PRODUCT_SORT_OPTIONS: ReadonlyArray<{
+  value: ProductSort;
+  label: string;
+}> = [
+  { value: "newest", label: "Recently added" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "best_selling", label: "Best selling" },
+];
+
+export function isProductSort(value: string | null): value is ProductSort {
+  return PRODUCT_SORT_OPTIONS.some((option) => option.value === value);
+}
+
 export interface FetchProductsParams {
   /** Matches title, description and tags (case-insensitive regex on the server). */
   search?: string;
   /** Exact category match on the server. */
   category?: string;
+  /** Inclusive lower bound on `price` (USD, 0–10000). */
+  minPrice?: number;
+  /** Inclusive upper bound on `price` (USD, 0–10000). */
+  maxPrice?: number;
+  /** Server-side sorting; defaults to "newest". */
+  sort?: ProductSort;
   page?: number;
   /** Server clamps this to 1–20 (default 12). */
   limit?: number;
@@ -70,6 +99,13 @@ export async function fetchProducts(
 
   if (params.search) url.searchParams.set("search", params.search);
   if (params.category) url.searchParams.set("category", params.category);
+  if (typeof params.minPrice === "number") {
+    url.searchParams.set("minPrice", String(params.minPrice));
+  }
+  if (typeof params.maxPrice === "number") {
+    url.searchParams.set("maxPrice", String(params.maxPrice));
+  }
+  if (params.sort) url.searchParams.set("sort", params.sort);
   if (params.page) url.searchParams.set("page", String(params.page));
   if (params.limit) url.searchParams.set("limit", String(params.limit));
 

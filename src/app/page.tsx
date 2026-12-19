@@ -122,7 +122,7 @@ export default function Home() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href="#products"
+                href="/products"
                 className={buttonVariants({
                   variant: "default",
                   size: "lg",
@@ -205,18 +205,31 @@ export default function Home() {
         className="scroll-mt-16 bg-muted/25"
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-9 max-w-2xl">
-            <SectionEyebrow>Marketplace</SectionEyebrow>
-            <h2
-              id="products-heading"
-              className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+          <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <SectionEyebrow>Marketplace</SectionEyebrow>
+              <h2
+                id="products-heading"
+                className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+              >
+                Explore products
+              </h2>
+              <p className="mt-2.5 text-muted-foreground">
+                Browse approved products from independent creators. Search by name
+                or filter by category.
+              </p>
+            </div>
+            <Link
+              href="/products"
+              className={buttonVariants({
+                variant: "outline",
+                size: "lg",
+                className: "gap-2",
+              })}
             >
-              Explore products
-            </h2>
-            <p className="mt-2.5 text-muted-foreground">
-              Browse approved products from independent creators. Search by name
-              or filter by category.
-            </p>
+              View all products
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
           </div>
 
           <ProductList />

@@ -164,7 +164,7 @@ const HeroShowcase = () => {
 
         <div className="mt-2 border-t border-white/10 px-2 pt-3 pb-1">
           <Link
-            href="#products"
+            href="/products"
             className="group flex items-center justify-between text-sm font-medium text-white/70 transition-colors hover:text-white"
           >
             Browse all products

@@ -10,7 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Explore Products", href: "/#products" },
+  { label: "Explore Products", href: "/products" },
   { label: "Categories", href: "/#categories" },
   { label: "Become a Seller", href: "/#seller" },
 ] as const;
@@ -139,7 +139,7 @@ const Navbar = () => {
 
         <div className="flex items-center gap-2">
           <Link
-            href="/#products"
+            href="/products"
             aria-label="Search products"
             className={buttonVariants({ variant: "ghost", size: "icon" })}
           >
