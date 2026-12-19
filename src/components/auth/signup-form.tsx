@@ -3,10 +3,27 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import {
+  ArrowRight,
+  CircleCheck,
+  LoaderCircle,
+  Lock,
+  Mail,
+  User,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  AUTH_INPUT_CLASS,
+  AUTH_LABEL_CLASS,
+  AUTH_SUBMIT_CLASS,
+  AuthCheckbox,
+  AuthFieldIcon,
+  FieldError,
+  FormAlert,
+  PasswordToggle,
+} from "@/components/auth/auth-form-parts";
 import {
   authClient,
   authErrorMessage,
@@ -17,7 +34,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Matches the server default (`emailAndPassword.minPasswordLength = 8`). */
 const MIN_PASSWORD_LENGTH = 8;
 
-type FieldName = "name" | "email" | "password" | "confirmPassword";
+type FieldName = "name" | "email" | "password" | "confirmPassword" | "terms";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 /**
@@ -33,6 +50,7 @@ export function SignupForm() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -64,6 +82,10 @@ export function SignupForm() {
       next.confirmPassword = "Confirm your password.";
     } else if (confirmPassword !== password) {
       next.confirmPassword = "Passwords don't match.";
+    }
+
+    if (!acceptedTerms) {
+      next.terms = "Please accept the Terms of Service and Privacy Policy.";
     }
 
     return next;
@@ -116,59 +138,7 @@ export function SignupForm() {
     }
   };
 
-  const passwordField = (
-    <div className="space-y-1.5">
-      <label
-        htmlFor="signup-password"
-        className="text-sm leading-none font-medium"
-      >
-        Password
-      </label>
-      <div className="relative">
-        <Input
-          id="signup-password"
-          name="password"
-          type={showPassword ? "text" : "password"}
-          autoComplete="new-password"
-          placeholder="At least 8 characters"
-          value={password}
-          disabled={pending}
-          required
-          minLength={MIN_PASSWORD_LENGTH}
-          className="pr-10"
-          aria-invalid={errors.password ? true : undefined}
-          aria-describedby={
-            errors.password ? "signup-password-error" : "signup-password-hint"
-          }
-          onChange={(event) => {
-            setPassword(event.target.value);
-            clearFieldError("password");
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword((value) => !value)}
-          aria-label={showPassword ? "Hide password" : "Show password"}
-          className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          {showPassword ? (
-            <EyeOff aria-hidden="true" className="size-4" />
-          ) : (
-            <Eye aria-hidden="true" className="size-4" />
-          )}
-        </button>
-      </div>
-      {errors.password ? (
-        <p id="signup-password-error" className="text-sm text-destructive">
-          {errors.password}
-        </p>
-      ) : (
-        <p id="signup-password-hint" className="text-xs text-muted-foreground">
-          Use at least {MIN_PASSWORD_LENGTH} characters.
-        </p>
-      )}
-    </div>
-  );
+  const meetsMinLength = password.length >= MIN_PASSWORD_LENGTH;
 
   return (
     <form
@@ -177,120 +147,203 @@ export function SignupForm() {
       aria-busy={pending}
       className="mt-7 space-y-5"
     >
-      {formError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
-        >
-          {formError}
-        </div>
-      )}
+      {formError && <FormAlert>{formError}</FormAlert>}
 
-      <div className="space-y-1.5">
-        <label htmlFor="signup-name" className="text-sm leading-none font-medium">
+      <div className="space-y-2">
+        <label htmlFor="signup-name" className={AUTH_LABEL_CLASS}>
           Full name
         </label>
-        <Input
-          id="signup-name"
-          name="name"
-          type="text"
-          autoComplete="name"
-          placeholder="Alex Doe"
-          value={name}
-          disabled={pending}
-          required
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={errors.name ? "signup-name-error" : undefined}
-          onChange={(event) => {
-            setName(event.target.value);
-            clearFieldError("name");
-          }}
-        />
+        <div className="relative">
+          <AuthFieldIcon icon={User} />
+          <Input
+            id="signup-name"
+            name="name"
+            type="text"
+            autoComplete="name"
+            placeholder="Alex Doe"
+            value={name}
+            disabled={pending}
+            required
+            className={AUTH_INPUT_CLASS}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? "signup-name-error" : undefined}
+            onChange={(event) => {
+              setName(event.target.value);
+              clearFieldError("name");
+            }}
+          />
+        </div>
         {errors.name && (
-          <p id="signup-name-error" className="text-sm text-destructive">
-            {errors.name}
-          </p>
+          <FieldError id="signup-name-error">{errors.name}</FieldError>
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="signup-email" className="text-sm leading-none font-medium">
+      <div className="space-y-2">
+        <label htmlFor="signup-email" className={AUTH_LABEL_CLASS}>
           Email
         </label>
-        <Input
-          id="signup-email"
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder="you@example.com"
-          value={email}
-          disabled={pending}
-          required
-          aria-invalid={errors.email ? true : undefined}
-          aria-describedby={errors.email ? "signup-email-error" : undefined}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            clearFieldError("email");
-          }}
-        />
+        <div className="relative">
+          <AuthFieldIcon icon={Mail} />
+          <Input
+            id="signup-email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            disabled={pending}
+            required
+            className={AUTH_INPUT_CLASS}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? "signup-email-error" : undefined}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              clearFieldError("email");
+            }}
+          />
+        </div>
         {errors.email && (
-          <p id="signup-email-error" className="text-sm text-destructive">
-            {errors.email}
+          <FieldError id="signup-email-error">{errors.email}</FieldError>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="signup-password" className={AUTH_LABEL_CLASS}>
+          Password
+        </label>
+        <div className="relative">
+          <AuthFieldIcon icon={Lock} />
+          <Input
+            id="signup-password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="At least 8 characters"
+            value={password}
+            disabled={pending}
+            required
+            minLength={MIN_PASSWORD_LENGTH}
+            className={`${AUTH_INPUT_CLASS} pr-11`}
+            aria-invalid={errors.password ? true : undefined}
+            aria-describedby={
+              errors.password ? "signup-password-error" : "signup-password-hint"
+            }
+            onChange={(event) => {
+              setPassword(event.target.value);
+              clearFieldError("password");
+            }}
+          />
+          <PasswordToggle
+            visible={showPassword}
+            onToggle={() => setShowPassword((value) => !value)}
+          />
+        </div>
+        {errors.password ? (
+          <FieldError id="signup-password-error">{errors.password}</FieldError>
+        ) : (
+          <p
+            id="signup-password-hint"
+            className={`flex items-center gap-1.5 text-xs transition-colors ${
+              meetsMinLength ? "text-emerald-600" : "text-muted-foreground"
+            }`}
+          >
+            <CircleCheck aria-hidden="true" className="size-3.5 shrink-0" />
+            Use at least {MIN_PASSWORD_LENGTH} characters.
           </p>
         )}
       </div>
 
-      {passwordField}
-
-      <div className="space-y-1.5">
-        <label
-          htmlFor="signup-confirm-password"
-          className="text-sm leading-none font-medium"
-        >
+      <div className="space-y-2">
+        <label htmlFor="signup-confirm-password" className={AUTH_LABEL_CLASS}>
           Confirm password
         </label>
-        <Input
-          id="signup-confirm-password"
-          name="confirmPassword"
-          type={showPassword ? "text" : "password"}
-          autoComplete="new-password"
-          placeholder="Repeat your password"
-          value={confirmPassword}
-          disabled={pending}
-          required
-          aria-invalid={errors.confirmPassword ? true : undefined}
-          aria-describedby={
-            errors.confirmPassword ? "signup-confirm-error" : undefined
-          }
-          onChange={(event) => {
-            setConfirmPassword(event.target.value);
-            clearFieldError("confirmPassword");
-          }}
-        />
+        <div className="relative">
+          <AuthFieldIcon icon={Lock} />
+          <Input
+            id="signup-confirm-password"
+            name="confirmPassword"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="Repeat your password"
+            value={confirmPassword}
+            disabled={pending}
+            required
+            className={`${AUTH_INPUT_CLASS} pr-11`}
+            aria-invalid={errors.confirmPassword ? true : undefined}
+            aria-describedby={
+              errors.confirmPassword ? "signup-confirm-error" : undefined
+            }
+            onChange={(event) => {
+              setConfirmPassword(event.target.value);
+              clearFieldError("confirmPassword");
+            }}
+          />
+          <PasswordToggle
+            visible={showPassword}
+            onToggle={() => setShowPassword((value) => !value)}
+          />
+        </div>
         {errors.confirmPassword && (
-          <p id="signup-confirm-error" className="text-sm text-destructive">
+          <FieldError id="signup-confirm-error">
             {errors.confirmPassword}
-          </p>
+          </FieldError>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <AuthCheckbox
+          checked={acceptedTerms}
+          disabled={pending}
+          invalid={Boolean(errors.terms)}
+          describedBy={errors.terms ? "signup-terms-error" : undefined}
+          onCheckedChange={(checked) => {
+            setAcceptedTerms(checked);
+            clearFieldError("terms");
+          }}
+        >
+          I agree to the{" "}
+          <Link
+            href="/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-violet-700 underline-offset-4 hover:underline"
+          >
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-violet-700 underline-offset-4 hover:underline"
+          >
+            Privacy Policy
+          </Link>
+          .
+        </AuthCheckbox>
+        {errors.terms && (
+          <FieldError id="signup-terms-error">{errors.terms}</FieldError>
         )}
       </div>
 
       <Button
         type="submit"
         size="lg"
-        className="w-full"
+        className={AUTH_SUBMIT_CLASS}
         disabled={pending}
         aria-disabled={pending}
       >
         {pending && <LoaderCircle aria-hidden="true" className="animate-spin" />}
         {pending ? "Creating account…" : "Create Account"}
+        {!pending && <ArrowRight aria-hidden="true" />}
       </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="border-t pt-5 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
           href="/login"
-          className="font-medium text-foreground underline-offset-4 hover:underline"
+          className="font-semibold text-violet-700 underline-offset-4 hover:underline"
         >
           Sign In
         </Link>
