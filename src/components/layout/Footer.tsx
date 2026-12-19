@@ -1,48 +1,81 @@
-import { ShoppingBag } from 'lucide-react';
-import Link from 'next/link';
-import React from 'react';
+import Link from "next/link";
+import { ShoppingBag } from "lucide-react";
+
+// Read once per server process: Cache Components rejects `new Date()` calls
+// during render, and the year is stable for every request within a process.
+const CURRENT_YEAR = new Date().getFullYear();
+
+type FooterLink = { label: string; href: string };
+
+const MARKETPLACE_LINKS: FooterLink[] = [
+  { label: "Explore Products", href: "/#products" },
+  { label: "Categories", href: "/#categories" },
+];
+
+const CREATOR_LINKS: FooterLink[] = [
+  { label: "Become a Seller", href: "/#seller" },
+];
+
+const ACCOUNT_LINKS: FooterLink[] = [
+  { label: "Sign In", href: "/login" },
+  { label: "Sign Up", href: "/signup" },
+];
+
+const FooterColumn = ({
+  title,
+  links,
+}: {
+  title: string;
+  links: FooterLink[];
+}) => (
+  <div>
+    <h3 className="mb-3 text-sm font-semibold tracking-wide">
+      {title}
+    </h3>
+    <ul className="space-y-2 text-sm text-muted-foreground">
+      {links.map((link) => (
+        <li key={link.href}>
+          <Link
+            href={link.href}
+            className="transition-colors hover:text-foreground"
+          >
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
 
 const Footer = () => {
   return (
-   <footer className="border-t bg-muted/30">
-<div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
-<div className="space-y-3">
-<Link href="/" className="flex items-center gap-2">
-<ShoppingBag className="size-5" />
-<span className="text-lg font-bold">PixelMart</span>
-</Link>
-<p className="max-w-xs text-sm text-muted-foreground">
-Discover and purchase quality digital products from independent creators.
-</p>
-</div>
+    <footer className="border-t bg-muted/30">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
+        <div className="space-y-3">
+          <Link href="/" className="flex items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <ShoppingBag className="size-4" aria-hidden="true" />
+            </span>
+            <span className="text-lg font-bold tracking-tight">PixelMart</span>
+          </Link>
+          <p className="max-w-xs text-sm text-muted-foreground">
+            Discover and purchase quality digital products from independent
+            creators.
+          </p>
+        </div>
 
-    <div>
-      <h3 className="mb-3 font-semibold">Marketplace</h3>
-      <ul className="space-y-2 text-sm text-muted-foreground">
-        <li><Link href="#products" className="hover:text-foreground">Explore Products</Link></li>
-        <li><Link href="#categories" className="hover:text-foreground">Categories</Link></li>
-      </ul>
-    </div>
+        <FooterColumn title="Marketplace" links={MARKETPLACE_LINKS} />
+        <FooterColumn title="For Creators" links={CREATOR_LINKS} />
+        <FooterColumn title="Account" links={ACCOUNT_LINKS} />
+      </div>
 
-    <div>
-      <h3 className="mb-3 font-semibold">For Creators</h3>
-      <ul className="space-y-2 text-sm text-muted-foreground">
-        <li><Link href="#seller" className="hover:text-foreground">Become a Seller</Link></li>
-      </ul>
-    </div>
-
-    <div>
-      <h3 className="mb-3 font-semibold">Account</h3>
-      <ul className="space-y-2 text-sm text-muted-foreground">
-        <li><Link href="/login" className="hover:text-foreground">Sign In</Link></li>
-      </ul>
-    </div>
-  </div>
-
-  <div className="border-t py-5 text-center text-sm text-muted-foreground">
-    © {new Date().getFullYear()} PixelMart. All rights reserved.
-  </div>
-</footer>
+      <div className="border-t">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
+          <p>© {CURRENT_YEAR} PixelMart. All rights reserved.</p>
+          <p>All prices are listed in USD.</p>
+        </div>
+      </div>
+    </footer>
   );
 };
 
