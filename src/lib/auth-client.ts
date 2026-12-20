@@ -8,6 +8,7 @@
  * `${NEXT_PUBLIC_API_URL}/api/auth` and sends session cookies with every
  * request (Better Auth sets `credentials: "include"` by default).
  */
+import { inferAdditionalFields } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 const DEFAULT_API_URL = "http://localhost:5000";
@@ -16,8 +17,20 @@ const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
 ).replace(/\/+$/, "");
 
+export type UserRole = "admin" | "seller" | "buyer";
+
 /** The app-wide Better Auth client. Do not create additional instances. */
-export const authClient = createAuthClient({ baseURL: API_URL });
+export const authClient = createAuthClient({
+  baseURL: API_URL,
+  plugins: [
+    inferAdditionalFields({
+      user: {
+        role: { type: "string", required: true, input: false },
+        isBlocked: { type: "boolean", required: true, input: false },
+      },
+    }),
+  ],
+});
 
 /** Shown when the Better Auth server cannot be reached at all. */
 export const NETWORK_ERROR_MESSAGE =

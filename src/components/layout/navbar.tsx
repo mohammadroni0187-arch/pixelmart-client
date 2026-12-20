@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoaderCircle, LogOut, Menu, Search, ShoppingBag, X } from "lucide-react";
+import { LoaderCircle, LogOut, Menu, Search, ShoppingBag, ShoppingCart, X } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -25,6 +25,7 @@ const Navbar = () => {
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
   const signedIn = user != null;
+  const showCartLink = !signedIn || user?.role === "buyer";
 
   const handleSignOut = async () => {
     if (signingOut) return;
@@ -146,6 +147,16 @@ const Navbar = () => {
             <Search className="size-5" aria-hidden="true" />
           </Link>
 
+          {showCartLink && (
+            <Link
+              href="/cart"
+              aria-label="Cart"
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
+            >
+              <ShoppingCart className="size-5" aria-hidden="true" />
+            </Link>
+          )}
+
           {/* Desktop auth controls — hidden below md, shown inside the menu. */}
           <div className="hidden md:flex">{renderAuthControls(false)}</div>
 
@@ -183,6 +194,15 @@ const Navbar = () => {
                 {link.label}
               </Link>
             ))}
+            {showCartLink && (
+              <Link
+                href="/cart"
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                Cart
+              </Link>
+            )}
             <div
               className="mt-3 border-t pt-4"
               aria-hidden={isPending ? "true" : undefined}
