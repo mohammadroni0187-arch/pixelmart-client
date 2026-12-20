@@ -37,6 +37,18 @@ export interface ProductsResponse {
   products: Product[];
 }
 
+export interface ProductResponse {
+  success: boolean;
+  product: Product;
+}
+
+export class ProductNotFoundError extends Error {
+  constructor(message = "Product not found.") {
+    super(message);
+    this.name = "ProductNotFoundError";
+  }
+}
+
 /** Server-side sort options exposed by GET /api/products (`sort` param). */
 export type ProductSort =
   | "newest"
@@ -149,4 +161,72 @@ export async function fetchProducts(
   }
 
   return payload as ProductsResponse;
+}
+
+export async function fetchProductById(
+  id: string,
+  signal?: AbortSignal
+): Promise<Product> {
+  const trimmedId = id.trim();
+  if (!trimmedId) {
+    throw new ProductNotFoundError();
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(
+      `${API_URL}/api/products/${encodeURIComponent(trimmedId)}`,
+      {
+        signal,
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      }
+    );
+  } catch (cause) {
+    if (isAbortError(cause)) throw cause;
+    throw new Error(
+      "Could not reach the PixelMart API. Make sure the server is running and try again."
+    );
+  }
+
+  if (response.status === 404) {
+    throw new ProductNotFoundError();
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      `The server responded with status ${response.status}. Please try again.`
+    );
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("The server returned an unexpected response.");
+  }
+
+  if (typeof payload !== "object" || payload === null) {
+    throw new Error("The server returned an unexpected response.");
+  }
+
+  const record = payload as Record<string, unknown>;
+  if (
+    record.success !== true ||
+    typeof record.product !== "object" ||
+    record.product === null
+  ) {
+    throw new Error("The server returned an unexpected response.");
+  }
+
+  const product = record.product as Record<string, unknown>;
+  if (
+    typeof product._id !== "string" ||
+    typeof product.title !== "string" ||
+    typeof product.price !== "number"
+  ) {
+    throw new Error("The server returned an unexpected response.");
+  }
+
+  return product as unknown as Product;
 }

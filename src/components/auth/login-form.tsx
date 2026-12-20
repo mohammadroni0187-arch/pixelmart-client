@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, LoaderCircle, Lock, Mail } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,20 @@ import {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function safeRedirectPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
+    return "/";
+  }
+
+  try {
+    const parsed = new URL(raw, "http://localhost");
+    if (parsed.origin !== "http://localhost") return "/";
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return "/";
+  }
+}
+
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
 /**
@@ -37,6 +51,8 @@ type FieldErrors = Partial<Record<"email" | "password", string>>;
  */
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectTarget = safeRedirectPath(searchParams.get("redirect"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -97,9 +113,9 @@ export function LoginForm() {
         return;
       }
 
-      // Success: the session cookie is set — navigate home and keep the
-      // button disabled until the transition completes.
-      router.push("/");
+      // Success: the session cookie is set — navigate back to the requested
+      // page (or home) and keep the button disabled until the transition completes.
+      router.push(redirectTarget);
     } catch (cause) {
       setFormError(
         cause instanceof TypeError

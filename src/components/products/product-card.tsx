@@ -1,6 +1,8 @@
-import { Star, TrendingUp } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Star, TrendingUp } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -23,6 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
   const hasReviews = product.reviewCount > 0;
   const visibleTags = product.tags.slice(0, 3);
   const remainingTags = product.tags.length - visibleTags.length;
+  const detailsHref = `/products/${encodeURIComponent(product._id)}`;
 
   return (
     <Card className="h-full pt-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-foreground/20">
@@ -69,7 +72,14 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
 
-        <CardTitle className="line-clamp-1 pt-1.5">{product.title}</CardTitle>
+        <CardTitle className="line-clamp-1 pt-1.5">
+          <Link
+            href={detailsHref}
+            className="transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
+          >
+            {product.title}
+          </Link>
+        </CardTitle>
 
         <CardDescription className="line-clamp-2">
           {product.description}
@@ -91,16 +101,29 @@ export function ProductCard({ product }: { product: Product }) {
         </CardContent>
       )}
 
-      <CardFooter className="justify-between gap-2">
-        <span className="text-lg font-semibold tabular-nums">
-          {usdFormatter.format(product.price)}
-        </span>
-        {product.totalSales > 0 && (
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <TrendingUp aria-hidden="true" className="size-3.5" />
-            {product.totalSales} sold
+      <CardFooter className="mt-auto flex-col items-stretch gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-lg font-semibold tabular-nums">
+            {usdFormatter.format(product.price)}
           </span>
-        )}
+          {product.totalSales > 0 && (
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <TrendingUp aria-hidden="true" className="size-3.5" />
+              {product.totalSales} sold
+            </span>
+          )}
+        </div>
+        <Link
+          href={detailsHref}
+          className={buttonVariants({
+            variant: "outline",
+            size: "sm",
+            className: "w-full justify-between",
+          })}
+        >
+          View Details
+          <ArrowRight aria-hidden="true" className="size-3.5" />
+        </Link>
       </CardFooter>
     </Card>
   );

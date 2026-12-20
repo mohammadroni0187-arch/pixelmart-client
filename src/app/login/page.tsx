@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -14,7 +15,9 @@ export default function LoginPage() {
       title="Welcome back"
       subtitle="Sign in to continue to PixelMart."
     >
-      <LoginForm />
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   );
 }
