@@ -431,9 +431,20 @@ export function CartView() {
         )}
 
         <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
-          Payment processing is not enabled yet. Checkout displays your order
-          summary only.
+          Payment processing is verified server-side. Checkout creates a pending
+          order and initiates SSLCommerz.
         </p>
+
+        <Link
+          href="/orders"
+          className={buttonVariants({
+            variant: "ghost",
+            size: "sm",
+            className: "mt-3 w-full",
+          })}
+        >
+          View my orders
+        </Link>
       </aside>
     </div>
   );

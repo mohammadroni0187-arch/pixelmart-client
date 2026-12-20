@@ -8,6 +8,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Info,
+  LoaderCircle,
+  Lock,
   RefreshCw,
   ShieldAlert,
   ShoppingBag,
@@ -26,6 +28,14 @@ import {
   type CartResponse,
 } from "@/lib/cart";
 import { categoryArt } from "@/lib/category-art";
+import {
+  createOrder,
+  DuplicatePendingOrderError,
+  initiateSslcommerzPayment,
+  OrderAuthError,
+  OrderForbiddenError,
+  PaymentNotConfiguredError,
+} from "@/lib/orders";
 import { isAbortError } from "@/lib/products";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +44,16 @@ type CheckoutResult =
   | { key: string; status: "forbidden"; error: string }
   | { key: string; status: "error"; error: string };
 
+type PaymentFeedback =
+  | {
+      kind: "not_configured";
+      message: string;
+      orderId?: string;
+      tranId?: string;
+    }
+  | { kind: "error"; message: string; orderId?: string }
+  | null;
+
 const LOGIN_REDIRECT = `/login?redirect=${encodeURIComponent("/checkout")}`;
 
 export function CheckoutView() {
@@ -41,6 +61,8 @@ export function CheckoutView() {
   const { data: session, isPending } = authClient.useSession();
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<CheckoutResult | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<PaymentFeedback>(null);
 
   const user = session?.user;
   const signedIn = user != null;
@@ -95,6 +117,67 @@ export function CheckoutView() {
       controller.abort();
     };
   }, [isPending, signedIn, isBuyer, currentKey, router]);
+
+  const handleProceedToPayment = async () => {
+    if (submitting) return;
+    setFeedback(null);
+    setSubmitting(true);
+
+    let orderId: string | undefined;
+    let tranId: string | undefined;
+
+    try {
+      try {
+        const order = await createOrder();
+        orderId = order._id;
+        tranId = order.tranId;
+      } catch (cause) {
+        if (cause instanceof DuplicatePendingOrderError && cause.orderId) {
+          // Reuse the existing pending order instead of creating duplicates.
+          orderId = cause.orderId;
+          tranId = cause.tranId;
+        } else {
+          throw cause;
+        }
+      }
+
+      if (!orderId) {
+        throw new Error("Could not determine pending order ID.");
+      }
+
+      const init = await initiateSslcommerzPayment(orderId);
+      // Full browser redirect to official hosted SSLCommerz checkout page.
+      window.location.assign(init.gatewayUrl);
+    } catch (cause) {
+      if (cause instanceof OrderAuthError) {
+        router.replace(LOGIN_REDIRECT);
+        return;
+      }
+      if (cause instanceof OrderForbiddenError) {
+        setFeedback({ kind: "error", message: cause.message });
+        return;
+      }
+      if (cause instanceof PaymentNotConfiguredError) {
+        setFeedback({
+          kind: "not_configured",
+          message: cause.message,
+          orderId: cause.orderId ?? orderId,
+          tranId: cause.tranId ?? tranId,
+        });
+        return;
+      }
+      setFeedback({
+        kind: "error",
+        message:
+          cause instanceof Error
+            ? cause.message
+            : "Could not start payment. Please try again.",
+        orderId,
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   if (isPending || !signedIn) {
     return (
@@ -197,11 +280,9 @@ export function CheckoutView() {
               Explore products
               <ArrowRight aria-hidden="true" />
             </Link>
-            {unavailableItems.length > 0 && (
-              <Link href="/cart" className={buttonVariants({ variant: "outline" })}>
-                Go to cart
-              </Link>
-            )}
+            <Link href="/orders" className={buttonVariants({ variant: "outline" })}>
+              My orders
+            </Link>
           </div>
         </div>
       </div>
@@ -210,13 +291,21 @@ export function CheckoutView() {
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/cart"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to cart
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/cart"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Back to cart
+        </Link>
+        <Link
+          href="/orders"
+          className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          My orders
+        </Link>
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-[1.3fr_0.7fr] lg:items-start">
         <div className="space-y-6">
@@ -258,7 +347,7 @@ export function CheckoutView() {
               <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3.5 py-2.5 text-xs leading-5 text-muted-foreground">
                 {unavailableItems.length} unavailable item
                 {unavailableItems.length === 1 ? " is" : "s are"} excluded from
-                this summary. You can remove them from your{" "}
+                this order. You can remove them from your{" "}
                 <Link
                   href="/cart"
                   className="font-medium text-foreground underline underline-offset-4"
@@ -337,34 +426,94 @@ export function CheckoutView() {
             </div>
           </dl>
 
-          <div
-            role="status"
-            className="mb-4 flex items-start gap-2.5 rounded-xl border bg-muted/40 p-3.5 text-sm"
-          >
-            <Info
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-            />
-            <div className="space-y-1">
-              <p className="font-medium text-foreground">
-                Payment processing isn&apos;t available yet
-              </p>
-              <p className="text-xs leading-5 text-muted-foreground">
-                This summary reflects the live approved products in your cart.
-                No payment can be processed and no order is created yet.
-              </p>
+          {feedback?.kind === "not_configured" && (
+            <div
+              role="status"
+              className="mb-4 space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 text-sm"
+            >
+              <div className="flex items-start gap-2.5">
+                <Info
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+                />
+                <div className="space-y-1">
+                  <p className="font-medium text-foreground">
+                    Payment gateway not configured
+                  </p>
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {feedback.message} Your cart has not been cleared.
+                  </p>
+                  {feedback.tranId && (
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      Ref: {feedback.tranId}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {feedback.orderId && (
+                <Link
+                  href={`/orders/${encodeURIComponent(feedback.orderId)}`}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "xs",
+                    className: "w-fit",
+                  })}
+                >
+                  View pending order
+                </Link>
+              )}
             </div>
-          </div>
+          )}
+
+          {feedback?.kind === "error" && (
+            <div
+              role="alert"
+              className="mb-4 space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-sm"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-destructive"
+                />
+                <p className="text-xs leading-5 text-destructive">
+                  {feedback.message}
+                </p>
+              </div>
+              {feedback.orderId && (
+                <Link
+                  href={`/orders/${encodeURIComponent(feedback.orderId)}`}
+                  className={buttonVariants({
+                    variant: "outline",
+                    size: "xs",
+                    className: "w-fit",
+                  })}
+                >
+                  View order
+                </Link>
+              )}
+            </div>
+          )}
 
           <Button
             type="button"
             size="lg"
-            className="h-11 w-full"
-            disabled
-            aria-disabled="true"
+            className="h-11 w-full gap-2"
+            disabled={submitting}
+            aria-disabled={submitting}
+            onClick={handleProceedToPayment}
           >
-            Payment coming soon
+            {submitting ? (
+              <LoaderCircle aria-hidden="true" className="animate-spin" />
+            ) : (
+              <Lock aria-hidden="true" />
+            )}
+            {submitting ? "Creating order…" : "Proceed to Payment"}
           </Button>
+
+          <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
+            Totals are verified server-side. Your cart is cleared only after
+            SSLCommerz confirms payment.
+          </p>
 
           <Link
             href="/cart"
