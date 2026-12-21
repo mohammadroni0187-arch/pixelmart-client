@@ -15,6 +15,8 @@ export interface Product {
   price: number;
   currency: string;
   category: string;
+  /** Optional public thumbnail URL. Missing/null falls back to category art. */
+  image?: string | null;
   tags: string[];
   status: string;
   totalSales: number;

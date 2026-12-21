@@ -31,8 +31,6 @@ type OrdersResult =
   | { key: string; status: "forbidden"; error: string }
   | { key: string; status: "error"; error: string };
 
-const LOGIN_REDIRECT = `/login?redirect=${encodeURIComponent("/orders")}`;
-
 function OrdersListSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading orders" className="space-y-4">
@@ -53,7 +51,15 @@ function OrdersListSkeleton() {
   );
 }
 
-export function OrdersListView() {
+/**
+ * Buyer order history list. `basePath` lets the Buyer dashboard reuse this
+ * view under /buyer/orders while the public /orders page keeps its default.
+ */
+export function OrdersListView({
+  basePath = "/orders",
+}: {
+  basePath?: string;
+} = {}) {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [page, setPage] = useState(1);
@@ -63,13 +69,14 @@ export function OrdersListView() {
   const user = session?.user;
   const signedIn = user != null;
   const isBuyer = user?.role === "buyer";
+  const loginRedirect = `/login?redirect=${encodeURIComponent(basePath)}`;
   const currentKey = user && isBuyer ? `${user.id}::${page}::${attempt}` : null;
 
   useEffect(() => {
     if (!isPending && !signedIn) {
-      router.replace(LOGIN_REDIRECT);
+      router.replace(loginRedirect);
     }
-  }, [isPending, signedIn, router]);
+  }, [isPending, signedIn, router, loginRedirect]);
 
   useEffect(() => {
     if (isPending || !signedIn || !isBuyer || !currentKey) return;
@@ -85,7 +92,7 @@ export function OrdersListView() {
       .catch((cause: unknown) => {
         if (!active || isAbortError(cause)) return;
         if (cause instanceof OrderAuthError) {
-          router.replace(LOGIN_REDIRECT);
+          router.replace(loginRedirect);
           return;
         }
         if (cause instanceof OrderForbiddenError) {
@@ -110,7 +117,7 @@ export function OrdersListView() {
       active = false;
       controller.abort();
     };
-  }, [isPending, signedIn, isBuyer, currentKey, page, router]);
+  }, [isPending, signedIn, isBuyer, currentKey, page, router, loginRedirect]);
 
   if (isPending || !signedIn) {
     return <OrdersListSkeleton />;
@@ -238,7 +245,7 @@ export function OrdersListView() {
                 {formatCartPrice(order.totalAmount, order.currency)}
               </span>
               <Link
-                href={`/orders/${encodeURIComponent(order._id)}`}
+                href={`${basePath}/${encodeURIComponent(order._id)}`}
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >
                 View details

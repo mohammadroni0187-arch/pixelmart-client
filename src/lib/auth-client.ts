@@ -65,6 +65,3 @@ export function authErrorMessage(error: unknown, fallback: string): string {
   if (typeof message === "string" && message.trim()) return message.trim();
   return fallback;
 }
-
-
-export const { signIn, signUp, useSession } = createAuthClient()

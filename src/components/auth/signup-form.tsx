@@ -1,19 +1,23 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CircleCheck,
+  Image as ImageIcon,
   LoaderCircle,
   Lock,
   Mail,
+  Upload,
   User,
+  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import {
   AUTH_INPUT_CLASS,
   AUTH_LABEL_CLASS,
@@ -29,12 +33,24 @@ import {
   authErrorMessage,
   NETWORK_ERROR_MESSAGE,
 } from "@/lib/auth-client";
+import {
+  IMAGE_FILE_ACCEPT,
+  parseImageUrl,
+  uploadImageFile,
+  validateImageFile,
+} from "@/lib/images";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Matches the server default (`emailAndPassword.minPasswordLength = 8`). */
 const MIN_PASSWORD_LENGTH = 8;
 
-type FieldName = "name" | "email" | "password" | "confirmPassword" | "terms";
+type FieldName =
+  | "name"
+  | "email"
+  | "photo"
+  | "password"
+  | "confirmPassword"
+  | "terms";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 /**
@@ -47,6 +63,8 @@ export function SignupForm() {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -54,6 +72,11 @@ export function SignupForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const busy = pending || photoUploading;
+  const parsedPhoto = parseImageUrl(photoUrl);
+  const previewImage = parsedPhoto.ok ? parsedPhoto.value : null;
 
   const validate = (): FieldErrors => {
     const next: FieldErrors = {};
@@ -70,6 +93,11 @@ export function SignupForm() {
       next.email = "Enter your email address.";
     } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
       next.email = "That doesn't look like a valid email address.";
+    }
+
+    const photoResult = parseImageUrl(photoUrl);
+    if (!photoResult.ok) {
+      next.photo = photoResult.message;
     }
 
     if (!password) {
@@ -97,9 +125,39 @@ export function SignupForm() {
     );
   };
 
+  const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    // Reset so re-selecting the same file still fires `change`.
+    event.target.value = "";
+    if (!file || pending || photoUploading) return;
+
+    const fileError = validateImageFile(file);
+    if (fileError) {
+      setErrors((previous) => ({ ...previous, photo: fileError }));
+      return;
+    }
+
+    setPhotoUploading(true);
+    clearFieldError("photo");
+    try {
+      const uploadedUrl = await uploadImageFile(file, "avatar");
+      setPhotoUrl(uploadedUrl);
+    } catch (cause) {
+      setErrors((previous) => ({
+        ...previous,
+        photo:
+          cause instanceof Error && cause.message
+            ? cause.message
+            : "Could not upload the image. Please try again.",
+      }));
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (pending) return;
+    if (busy) return;
 
     setFormError(null);
     const nextErrors = validate();
@@ -108,10 +166,12 @@ export function SignupForm() {
 
     setPending(true);
     try {
+      const image = parseImageUrl(photoUrl);
       const { error } = await authClient.signUp.email({
         name: name.trim(),
         email: email.trim(),
         password,
+        ...(image.ok && image.value ? { image: image.value } : {}),
       });
 
       if (error) {
@@ -144,7 +204,7 @@ export function SignupForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
-      aria-busy={pending}
+      aria-busy={busy}
       className="mt-7 space-y-5"
     >
       {formError && <FormAlert>{formError}</FormAlert>}
@@ -205,6 +265,96 @@ export function SignupForm() {
         </div>
         {errors.email && (
           <FieldError id="signup-email-error">{errors.email}</FieldError>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="signup-photo" className={AUTH_LABEL_CLASS}>
+          Profile photo{" "}
+          <span className="font-normal text-muted-foreground">(optional)</span>
+        </label>
+        <div className="flex items-center gap-3">
+          <UserAvatar
+            name={name.trim() || "New member"}
+            image={previewImage}
+            decorative
+            className="size-12 text-sm"
+          />
+          <div className="relative min-w-0 flex-1">
+            <AuthFieldIcon icon={ImageIcon} />
+            <Input
+              id="signup-photo"
+              name="image"
+              type="url"
+              inputMode="url"
+              autoComplete="photo"
+              placeholder="https://example.com/photo.jpg"
+              value={photoUrl}
+              disabled={busy}
+              className={AUTH_INPUT_CLASS}
+              aria-invalid={errors.photo ? true : undefined}
+              aria-describedby={
+                errors.photo ? "signup-photo-error" : "signup-photo-hint"
+              }
+              onChange={(event) => {
+                setPhotoUrl(event.target.value);
+                clearFieldError("photo");
+              }}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-lg"
+            disabled={busy}
+            onClick={() => photoInputRef.current?.click()}
+          >
+            {photoUploading ? (
+              <LoaderCircle aria-hidden="true" className="animate-spin" />
+            ) : (
+              <Upload aria-hidden="true" />
+            )}
+            {photoUploading ? "Uploading…" : "Upload image"}
+          </Button>
+          {photoUrl.trim() !== "" && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="rounded-lg"
+              disabled={busy}
+              onClick={() => {
+                setPhotoUrl("");
+                clearFieldError("photo");
+              }}
+            >
+              <X aria-hidden="true" />
+              Remove
+            </Button>
+          )}
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept={IMAGE_FILE_ACCEPT}
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(event) => void handlePhotoUpload(event)}
+          />
+        </div>
+        {errors.photo ? (
+          <FieldError id="signup-photo-error">{errors.photo}</FieldError>
+        ) : (
+          <p
+            id="signup-photo-hint"
+            className="text-xs leading-5 text-muted-foreground"
+          >
+            Paste a direct image URL or upload a JPG, PNG, WEBP or GIF (max 5
+            MB). You can also add or change it later from your profile.
+          </p>
         )}
       </div>
 
@@ -331,12 +481,16 @@ export function SignupForm() {
         type="submit"
         size="lg"
         className={AUTH_SUBMIT_CLASS}
-        disabled={pending}
-        aria-disabled={pending}
+        disabled={busy}
+        aria-disabled={busy}
       >
         {pending && <LoaderCircle aria-hidden="true" className="animate-spin" />}
-        {pending ? "Creating account…" : "Create Account"}
-        {!pending && <ArrowRight aria-hidden="true" />}
+        {pending
+          ? "Creating account…"
+          : photoUploading
+            ? "Uploading photo…"
+            : "Create Account"}
+        {!busy && <ArrowRight aria-hidden="true" />}
       </Button>
 
       <p className="border-t pt-5 text-center text-sm text-muted-foreground">

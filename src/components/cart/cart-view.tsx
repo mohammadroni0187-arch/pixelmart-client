@@ -26,7 +26,7 @@ import {
   removeFromCart,
   type CartResponse,
 } from "@/lib/cart";
-import { categoryArt } from "@/lib/category-art";
+import { ProductImage } from "@/components/products/product-image";
 import { isAbortError } from "@/lib/products";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +37,15 @@ type CartResult =
 
 const LOGIN_REDIRECT = `/login?redirect=${encodeURIComponent("/cart")}`;
 
-export function CartView() {
+/**
+ * Buyer cart view. `ordersHref` lets the Buyer dashboard point "View my
+ * orders" at /buyer/orders while the public /cart page keeps /orders.
+ */
+export function CartView({
+  ordersHref = "/orders",
+}: {
+  ordersHref?: string;
+} = {}) {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [attempt, setAttempt] = useState(0);
@@ -258,7 +266,6 @@ export function CartView() {
         )}
 
         {items.map((item) => {
-          const art = categoryArt(item.product.category);
           const addedLabel = formatCartDate(item.addedAt);
           const isRemoving = removingId === item.productId;
 
@@ -271,18 +278,17 @@ export function CartView() {
                 href={`/products/${encodeURIComponent(item.productId)}`}
                 aria-hidden="true"
                 tabIndex={-1}
-                className={cn(
-                  "relative aspect-16/10 w-full shrink-0 overflow-hidden rounded-xl sm:w-36",
-                  art.gradient
-                )}
+                className="relative aspect-16/10 w-full shrink-0 overflow-hidden rounded-xl sm:w-36"
               >
-                <span className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(255,255,255,0.4),transparent_55%)]" />
-                <span className="absolute -right-2 -bottom-4 text-6xl leading-none font-black text-white/25 select-none">
-                  {art.initial}
-                </span>
-                <span className="absolute bottom-2 left-2 rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
-                  {art.label}
-                </span>
+                <ProductImage
+                  image={item.product.image}
+                  category={item.product.category}
+                  alt=""
+                  decorative
+                  className="absolute inset-0"
+                  initialClassName="-right-2 -bottom-4 text-6xl leading-none font-black text-white/25 select-none"
+                  labelClassName="absolute bottom-2 left-2 rounded-full bg-black/30 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm"
+                />
               </Link>
 
               <div className="min-w-0 flex-1 space-y-1.5">
@@ -436,7 +442,7 @@ export function CartView() {
         </p>
 
         <Link
-          href="/orders"
+          href={ordersHref}
           className={buttonVariants({
             variant: "ghost",
             size: "sm",

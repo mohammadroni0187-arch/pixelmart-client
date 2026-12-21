@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { ProductImage } from "@/components/products/product-image";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryArt } from "@/lib/category-art";
@@ -112,15 +113,14 @@ const HeroShowcase = () => {
               return (
                 <li key={product._id}>
                   <div className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-white/5">
-                    <span
-                      aria-hidden="true"
-                      className={`relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl text-sm font-bold text-white shadow-inner ${art.gradient}`}
-                    >
-                      <span className="absolute inset-0 bg-[radial-gradient(circle_at_25%_15%,rgba(255,255,255,0.45),transparent_55%)]" />
-                      <span className="relative drop-shadow-sm">
-                        {art.initial}
-                      </span>
-                    </span>
+                    <ProductImage
+                      variant="compact"
+                      image={product.image}
+                      category={product.category}
+                      alt={`${product.title} thumbnail`}
+                      decorative
+                      className="size-11 rounded-xl"
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-white">
                         {product.title}

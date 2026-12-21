@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { CartSkeleton } from "@/components/cart/cart-skeleton";
+import { ProductImage } from "@/components/products/product-image";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -27,7 +28,6 @@ import {
   formatCartPrice,
   type CartResponse,
 } from "@/lib/cart";
-import { categoryArt } from "@/lib/category-art";
 import {
   createOrder,
   DuplicatePendingOrderError,
@@ -37,7 +37,6 @@ import {
   PaymentNotConfiguredError,
 } from "@/lib/orders";
 import { isAbortError } from "@/lib/products";
-import { cn } from "@/lib/utils";
 
 type CheckoutResult =
   | { key: string; status: "success"; data: CartResponse }
@@ -359,47 +358,40 @@ export function CheckoutView() {
             )}
 
             <ul className="mt-4 divide-y">
-              {items.map((item) => {
-                const art = categoryArt(item.product.category);
+              {items.map((item) => (
+                <li
+                  key={item.productId}
+                  className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                >
+                  <ProductImage
+                    image={item.product.image}
+                    category={item.product.category}
+                    alt={`${item.product.title} thumbnail`}
+                    decorative
+                    className="aspect-16/10 w-full shrink-0 rounded-xl sm:w-28"
+                    initialClassName="-right-2 -bottom-4 text-5xl leading-none font-black text-white/25 select-none"
+                    labelClassName="hidden"
+                  />
 
-                return (
-                  <li
-                    key={item.productId}
-                    className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className={cn(
-                        "relative aspect-16/10 w-full shrink-0 overflow-hidden rounded-xl sm:w-28",
-                        art.gradient
-                      )}
-                    >
-                      <span className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(255,255,255,0.4),transparent_55%)]" />
-                      <span className="absolute -right-2 -bottom-4 text-5xl leading-none font-black text-white/25 select-none">
-                        {art.initial}
-                      </span>
-                    </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <Badge variant="secondary" className="w-fit">
+                      {item.product.category}
+                    </Badge>
+                    <p className="font-medium leading-snug">
+                      <Link
+                        href={`/products/${encodeURIComponent(item.productId)}`}
+                        className="line-clamp-2 transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
+                      >
+                        {item.product.title}
+                      </Link>
+                    </p>
+                  </div>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <Badge variant="secondary" className="w-fit">
-                        {item.product.category}
-                      </Badge>
-                      <p className="font-medium leading-snug">
-                        <Link
-                          href={`/products/${encodeURIComponent(item.productId)}`}
-                          className="line-clamp-2 transition-colors hover:text-primary focus-visible:underline focus-visible:outline-none"
-                        >
-                          {item.product.title}
-                        </Link>
-                      </p>
-                    </div>
-
-                    <span className="shrink-0 text-base font-semibold tabular-nums sm:text-right">
-                      {formatCartPrice(item.product.price, item.product.currency)}
-                    </span>
-                  </li>
-                );
-              })}
+                  <span className="shrink-0 text-base font-semibold tabular-nums sm:text-right">
+                    {formatCartPrice(item.product.price, item.product.currency)}
+                  </span>
+                </li>
+              ))}
             </ul>
           </section>
         </div>

@@ -9,10 +9,9 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { ProductImage } from "@/components/products/product-image";
 import { ProductPurchaseActions } from "@/components/products/product-purchase-actions";
-import { categoryArt } from "@/lib/category-art";
 import type { Product } from "@/lib/products";
-import { cn } from "@/lib/utils";
 
 function formatPrice(price: number, currency: string): string {
   const safeCurrency =
@@ -43,7 +42,6 @@ function formatDate(value: string): string | null {
 }
 
 export function ProductDetails({ product }: { product: Product }) {
-  const art = categoryArt(product.category);
   const hasReviews = product.reviewCount > 0;
   const formattedPrice = formatPrice(product.price, product.currency);
   const currencyCode =
@@ -68,27 +66,16 @@ export function ProductDetails({ product }: { product: Product }) {
       <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
         {/* Left column: category cover art, description & tags */}
         <div className="space-y-6">
-          {/*
-            Deterministic typographic cover art matching ProductCard — the
-            public products API does not expose uploaded preview images.
-          */}
-          <div
-            aria-hidden="true"
-            className={cn(
-              "relative aspect-16/10 w-full overflow-hidden rounded-2xl border shadow-sm",
-              art.gradient
-            )}
-          >
-            <span className="absolute inset-0 bg-[radial-gradient(circle_at_78%_18%,rgba(255,255,255,0.4),transparent_55%)]" />
-            <span className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] opacity-50 [background-size:16px_16px]" />
-            <span className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/45 to-transparent" />
-            <span className="absolute -right-6 -bottom-10 text-[10rem] leading-none font-black text-white/25 select-none sm:text-[12rem]">
-              {art.initial}
-            </span>
-            <span className="absolute bottom-4 left-4 rounded-full bg-black/30 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
-              {art.label}
-            </span>
-          </div>
+          {/* Product thumbnail, or category cover art when none is set. */}
+          <ProductImage
+            image={product.image}
+            category={product.category}
+            alt={`${product.title} thumbnail`}
+            className="aspect-16/10 w-full rounded-2xl border shadow-sm"
+            patternClassName="[background-size:16px_16px]"
+            initialClassName="-right-6 -bottom-10 text-[10rem] leading-none font-black text-white/25 select-none sm:text-[12rem]"
+            labelClassName="absolute bottom-4 left-4 rounded-full bg-black/30 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm"
+          />
 
           <section
             aria-labelledby="product-description-heading"

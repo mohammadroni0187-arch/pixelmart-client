@@ -50,7 +50,17 @@ function OrderDetailSkeleton() {
   );
 }
 
-export function OrderDetailView({ orderId }: { orderId: string }) {
+/**
+ * Order detail + payment + download view. `basePath` lets the Buyer dashboard
+ * reuse it under /buyer/orders while /orders/[id] keeps its default.
+ */
+export function OrderDetailView({
+  orderId,
+  basePath = "/orders",
+}: {
+  orderId: string;
+  basePath?: string;
+}) {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
@@ -74,7 +84,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
     user && isBuyer ? `${user.id}::${orderId}::${attempt}` : null;
 
   const loginRedirect = `/login?redirect=${encodeURIComponent(
-    `/orders/${orderId}`
+    `${basePath}/${orderId}`
   )}`;
 
   useEffect(() => {
@@ -223,7 +233,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
           This order does not exist or does not belong to your account.
         </p>
         <Link
-          href="/orders"
+          href={basePath}
           className={buttonVariants({ variant: "default", className: "mt-5" })}
         >
           Back to orders
@@ -273,7 +283,7 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   return (
     <div className="space-y-6">
       <Link
-        href="/orders"
+        href={basePath}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />

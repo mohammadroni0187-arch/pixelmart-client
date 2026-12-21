@@ -1,10 +1,11 @@
 /**
  * Deterministic, category-based cover art for product cards.
  *
- * The products API has no image field, so cards render a typographic
- * "cover" derived from the product's real category instead of pretending
- * to show an uploaded thumbnail. The same category always maps to the same
- * gradient, which keeps the grid visually consistent.
+ * The products API's optional `image` thumbnail, when present and loadable,
+ * is shown by `ProductImage`. Products without an image fall back to a
+ * typographic "cover" derived from the product's real category. The same
+ * category always maps to the same gradient, which keeps the grid visually
+ * consistent.
  */
 
 const COVERS = [

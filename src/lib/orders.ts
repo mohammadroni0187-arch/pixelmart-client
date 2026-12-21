@@ -20,6 +20,8 @@ export interface OrderItem {
   sellerId: string;
   title: string;
   category: string;
+  /** Optional public thumbnail URL snapshot (older orders may omit it). */
+  image?: string | null;
   price: number;
   priceCents: number;
   currency: string;

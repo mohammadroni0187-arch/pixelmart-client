@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { LoaderCircle, LogOut, Menu, Search, ShoppingBag, ShoppingCart, X } from "lucide-react";
+import { Menu, Search, ShoppingBag, ShoppingCart, X } from "lucide-react";
 
+import { ProfileMenu } from "@/components/layout/profile-menu";
 import { authClient } from "@/lib/auth-client";
 import { Button, buttonVariants } from "@/components/ui/button";
 
@@ -16,9 +16,7 @@ const NAV_LINKS = [
 ] as const;
 
 const Navbar = () => {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
 
   // Real session state from the Better Auth client (GET /api/auth/get-session).
   // While the check is pending we render the signed-out controls, then swap.
@@ -27,61 +25,29 @@ const Navbar = () => {
   const signedIn = user != null;
   const showCartLink = !signedIn || user?.role === "buyer";
 
-  const handleSignOut = async () => {
-    if (signingOut) return;
-    setSigningOut(true);
-    try {
-      await authClient.signOut();
-      router.refresh();
-    } catch {
-      // Server unreachable — keep the current UI; the cookie is unchanged.
-    } finally {
-      setSigningOut(false);
-      setOpen(false);
-    }
-  };
+  const profileUser = user
+    ? {
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        image: user.image ?? null,
+      }
+    : null;
 
-  // `stacked` renders the mobile menu layout (vertical, full-width buttons);
+  // `stacked` renders the mobile menu layout (vertical, full-width controls);
   // otherwise the inline desktop layout is used.
   const renderAuthControls = (stacked: boolean) => {
-    const stackClass = stacked ? "flex flex-col gap-2" : "flex items-center gap-2";
-
-    if (signedIn && user) {
+    if (profileUser) {
       return (
-        <div className={stackClass}>
-          <span
-            className={
-              stacked
-                ? "flex items-center gap-2 rounded-full border bg-background py-1 pr-3 pl-1 text-sm font-medium"
-                : "hidden max-w-40 items-center gap-2 rounded-full border bg-background py-1 pr-3 pl-1 text-sm font-medium lg:inline-flex"
-            }
-          >
-            <span
-              aria-hidden="true"
-              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground uppercase"
-            >
-              {user.name.charAt(0)}
-            </span>
-            <span className="truncate">{user.name}</span>
-          </span>
-          <Button
-            variant={stacked ? "outline" : "ghost"}
-            size={stacked ? "lg" : "sm"}
-            className={stacked ? "justify-start" : ""}
-            onClick={handleSignOut}
-            disabled={signingOut}
-            aria-label="Sign out"
-          >
-            {signingOut ? (
-              <LoaderCircle aria-hidden="true" className="animate-spin" />
-            ) : (
-              <LogOut aria-hidden="true" />
-            )}
-            Sign out
-          </Button>
-        </div>
+        <ProfileMenu
+          user={profileUser}
+          variant={stacked ? "stacked" : "dropdown"}
+          onNavigate={stacked ? () => setOpen(false) : undefined}
+        />
       );
     }
+
+    const stackClass = stacked ? "flex flex-col gap-2" : "flex items-center gap-2";
 
     return (
       <div className={stackClass}>
@@ -157,7 +123,7 @@ const Navbar = () => {
             </Link>
           )}
 
-          {/* Desktop auth controls — hidden below md, shown inside the menu. */}
+          {/* Desktop profile menu / auth links — hidden below md. */}
           <div className="hidden md:flex">{renderAuthControls(false)}</div>
 
           <Button
