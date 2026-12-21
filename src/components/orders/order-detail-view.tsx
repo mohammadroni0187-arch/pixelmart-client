@@ -23,7 +23,7 @@ import { formatCartDate, formatCartPrice } from "@/lib/cart";
 import {
   downloadOrderProduct,
   fetchOrderById,
-  initiateSslcommerzPayment,
+  initiateStripeCheckout,
   OrderAuthError,
   OrderForbiddenError,
   OrderNotFoundError,
@@ -139,8 +139,9 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
     setRetrying(true);
 
     try {
-      const init = await initiateSslcommerzPayment(orderId);
-      window.location.assign(init.gatewayUrl);
+      const init = await initiateStripeCheckout(orderId);
+      // Full browser redirect to the official hosted Stripe Checkout page.
+      window.location.assign(init.checkoutUrl);
     } catch (cause) {
       if (cause instanceof OrderAuthError) {
         router.replace(loginRedirect);

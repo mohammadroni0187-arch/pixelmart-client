@@ -1,12 +1,14 @@
 /**
- * Types and fetch helpers for buyer-only order and SSLCommerz initiation APIs:
+ * Types and fetch helpers for buyer-only order and Stripe Checkout APIs:
  *   POST ${NEXT_PUBLIC_API_URL}/api/orders
  *   GET  ${NEXT_PUBLIC_API_URL}/api/orders
  *   GET  ${NEXT_PUBLIC_API_URL}/api/orders/:id
- *   POST ${NEXT_PUBLIC_API_URL}/api/payments/sslcommerz/initiate
+ *   POST ${NEXT_PUBLIC_API_URL}/api/payments/stripe/checkout
+ *   POST ${NEXT_PUBLIC_API_URL}/api/payments/stripe/confirm
  *
- * Payment verification never happens in the browser; the backend validates
- * callbacks server-side against SSLCommerz before marking any order paid.
+ * Payment verification never happens in the browser; the backend verifies
+ * Stripe webhook signatures and re-fetches Checkout Sessions server-side
+ * before marking any order paid.
  */
 import { isAbortError } from "@/lib/products";
 
@@ -60,11 +62,18 @@ export interface OrdersResponse {
   orders: Order[];
 }
 
-export interface PaymentInitiationResponse {
+export interface StripeCheckoutInitResponse {
   success: true;
   orderId: string;
   tranId: string;
-  gatewayUrl: string;
+  checkoutUrl: string;
+}
+
+export interface StripeConfirmResponse {
+  success: true;
+  orderId: string;
+  paymentStatus: PaymentStatus;
+  alreadyPaid?: boolean;
 }
 
 export class OrderAuthError extends Error {
@@ -120,6 +129,21 @@ export class PaymentNotConfiguredError extends Error {
   }
 }
 
+export class OrderNotPendingError extends Error {
+  public readonly orderId?: string;
+  public readonly paymentStatus?: PaymentStatus;
+
+  constructor(
+    message: string,
+    extra: { orderId?: string; paymentStatus?: PaymentStatus } = {}
+  ) {
+    super(message);
+    this.name = "OrderNotPendingError";
+    this.orderId = extra.orderId;
+    this.paymentStatus = extra.paymentStatus;
+  }
+}
+
 const DEFAULT_API_URL = "http://localhost:5000";
 
 const API_URL = (
@@ -146,6 +170,25 @@ function messageFrom(body: Record<string, unknown>, fallback: string): string {
 export function isSafeHttpsRedirect(url: string): boolean {
   try {
     return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Stripe Checkout URLs are always served from *.stripe.com over HTTPS.
+ * Anything else is rejected before the browser is redirected.
+ */
+export function isSafeStripeCheckoutUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "stripe.com" ||
+        parsed.hostname.endsWith(".stripe.com")) &&
+      !parsed.username &&
+      !parsed.password
+    );
   } catch {
     return false;
   }
@@ -274,13 +317,13 @@ export async function fetchOrderById(
   return payload.order;
 }
 
-export async function initiateSslcommerzPayment(
+export async function initiateStripeCheckout(
   orderId: string,
   signal?: AbortSignal
-): Promise<PaymentInitiationResponse> {
+): Promise<StripeCheckoutInitResponse> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/api/payments/sslcommerz/initiate`, {
+    response = await fetch(`${API_URL}/api/payments/stripe/checkout`, {
       method: "POST",
       signal,
       credentials: "include",
@@ -318,18 +361,93 @@ export async function initiateSslcommerzPayment(
     throw new Error(msg);
   }
 
-  const payload = (await response.json()) as Partial<PaymentInitiationResponse>;
+  const payload = (await response.json()) as Partial<StripeCheckoutInitResponse>;
   if (
     payload.success !== true ||
-    typeof payload.gatewayUrl !== "string" ||
-    !isSafeHttpsRedirect(payload.gatewayUrl) ||
+    typeof payload.checkoutUrl !== "string" ||
+    !isSafeStripeCheckoutUrl(payload.checkoutUrl) ||
     typeof payload.orderId !== "string" ||
     typeof payload.tranId !== "string"
   ) {
     throw new Error("The server returned an invalid payment redirect URL.");
   }
 
-  return payload as PaymentInitiationResponse;
+  return payload as StripeCheckoutInitResponse;
+}
+
+/**
+ * Asks the backend to re-verify the Stripe Checkout Session server-side
+ * (fetched from Stripe with the secret key) and settle the order. Used when
+ * the buyer returns to the success page. The frontend never decides payment
+ * status itself — it only renders whatever the server reports.
+ */
+export async function confirmStripeCheckout(
+  params: { orderId: string; sessionId: string },
+  signal?: AbortSignal
+): Promise<StripeConfirmResponse> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api/payments/stripe/confirm`, {
+      method: "POST",
+      signal,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(params),
+    });
+  } catch (cause) {
+    if (isAbortError(cause)) throw cause;
+    throw new Error(
+      "Could not reach the PixelMart API. Make sure the server is running and try again."
+    );
+  }
+
+  if (!response.ok) {
+    const body = await parseErrorBody(response);
+    const msg = messageFrom(
+      body,
+      `Could not verify payment (status ${response.status}).`
+    );
+    if (response.status === 401) throw new OrderAuthError(msg);
+    if (response.status === 403) throw new OrderForbiddenError(msg);
+    if (response.status === 404) throw new OrderNotFoundError(msg);
+    if (response.status === 409) {
+      throw new OrderNotPendingError(msg, {
+        orderId: typeof body.orderId === "string" ? body.orderId : undefined,
+        paymentStatus:
+          typeof body.paymentStatus === "string" &&
+          (body.paymentStatus === "pending" ||
+            body.paymentStatus === "paid" ||
+            body.paymentStatus === "failed" ||
+            body.paymentStatus === "cancelled")
+            ? body.paymentStatus
+            : undefined,
+      });
+    }
+    if (
+      response.status === 503 &&
+      body.code === "PAYMENT_GATEWAY_NOT_CONFIGURED"
+    ) {
+      throw new PaymentNotConfiguredError(msg, {
+        orderId: typeof body.orderId === "string" ? body.orderId : undefined,
+        tranId: typeof body.tranId === "string" ? body.tranId : undefined,
+      });
+    }
+    throw new Error(msg);
+  }
+
+  const payload = (await response.json()) as Partial<StripeConfirmResponse>;
+  if (
+    payload.success !== true ||
+    typeof payload.orderId !== "string" ||
+    typeof payload.paymentStatus !== "string"
+  ) {
+    throw new Error("The server returned an unexpected payment response.");
+  }
+
+  return payload as StripeConfirmResponse;
 }
 
 export async function downloadOrderProduct(

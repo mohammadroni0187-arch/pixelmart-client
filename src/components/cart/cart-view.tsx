@@ -432,7 +432,7 @@ export function CartView() {
 
         <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
           Payment processing is verified server-side. Checkout creates a pending
-          order and initiates SSLCommerz.
+          order and redirects to Stripe.
         </p>
 
         <Link

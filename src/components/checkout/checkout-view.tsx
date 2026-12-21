@@ -31,7 +31,7 @@ import { categoryArt } from "@/lib/category-art";
 import {
   createOrder,
   DuplicatePendingOrderError,
-  initiateSslcommerzPayment,
+  initiateStripeCheckout,
   OrderAuthError,
   OrderForbiddenError,
   PaymentNotConfiguredError,
@@ -145,9 +145,9 @@ export function CheckoutView() {
         throw new Error("Could not determine pending order ID.");
       }
 
-      const init = await initiateSslcommerzPayment(orderId);
-      // Full browser redirect to official hosted SSLCommerz checkout page.
-      window.location.assign(init.gatewayUrl);
+      const init = await initiateStripeCheckout(orderId);
+      // Full browser redirect to the official hosted Stripe Checkout page.
+      window.location.assign(init.checkoutUrl);
     } catch (cause) {
       if (cause instanceof OrderAuthError) {
         router.replace(LOGIN_REDIRECT);
@@ -512,7 +512,7 @@ export function CheckoutView() {
 
           <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
             Totals are verified server-side. Your cart is cleared only after
-            SSLCommerz confirms payment.
+            Stripe confirms payment.
           </p>
 
           <Link

@@ -21,7 +21,7 @@ export default function CheckoutPage() {
         </h1>
         <p className="mt-2.5 text-muted-foreground">
           Review the approved digital products currently in your cart. Payment
-          processing will be connected in a future step.
+          is processed securely through Stripe Checkout.
         </p>
       </header>
 
