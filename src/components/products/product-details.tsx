@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BadgeCheck,
   Calendar,
+  FileText,
   Star,
   Tag,
   TrendingUp,
@@ -49,6 +50,22 @@ export function ProductDetails({ product }: { product: Product }) {
     typeof product.currency === "string" && product.currency.trim()
       ? product.currency.trim()
       : "USD";
+
+  // A discount only counts when the server sent one strictly below the price.
+  const discountPrice =
+    typeof product.discountPrice === "number" &&
+    product.discountPrice > 0 &&
+    product.discountPrice < product.price
+      ? product.discountPrice
+      : null;
+  const discounted = discountPrice !== null;
+  const formattedDiscount =
+    discountPrice !== null ? formatPrice(discountPrice, product.currency) : null;
+  const savingsPercent =
+    discounted && product.price > 0
+      ? Math.round((1 - (discountPrice as number) / product.price) * 100)
+      : null;
+
   const createdLabel = formatDate(product.createdAt);
   const updatedLabel = formatDate(product.updatedAt);
 
@@ -124,6 +141,7 @@ export function ProductDetails({ product }: { product: Product }) {
               <BadgeCheck aria-hidden="true" />
               Approved
             </Badge>
+            {discounted && <Badge variant="destructive">Sale</Badge>}
             {hasReviews ? (
               <span className="ml-auto flex items-center gap-1 text-xs font-medium text-muted-foreground">
                 <Star
@@ -144,16 +162,60 @@ export function ProductDetails({ product }: { product: Product }) {
             {product.title}
           </h1>
 
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight tabular-nums">
-              {formattedPrice}
-            </span>
+          <div className="mt-4 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            {discounted && formattedDiscount ? (
+              <>
+                <span className="text-3xl font-bold tracking-tight tabular-nums text-destructive">
+                  {formattedDiscount}
+                </span>
+                <span className="text-base tabular-nums text-muted-foreground line-through">
+                  {formattedPrice}
+                </span>
+                {savingsPercent !== null && savingsPercent > 0 && (
+                  <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                    Save {savingsPercent}%
+                  </span>
+                )}
+              </>
+            ) : (
+              <span className="text-3xl font-bold tracking-tight tabular-nums">
+                {formattedPrice}
+              </span>
+            )}
             <span className="text-xs font-medium text-muted-foreground uppercase">
               {currencyCode}
             </span>
           </div>
 
+          {product.seller && (
+            <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <span>By</span>
+              <span className="font-medium text-foreground">
+                {product.seller.name}
+              </span>
+              {product.seller.verified && (
+                <BadgeCheck
+                  aria-label="Verified seller"
+                  className="size-4 text-emerald-500"
+                />
+              )}
+            </p>
+          )}
+
           <dl className="my-6 space-y-3 border-y py-5 text-sm">
+            {product.fileType && (
+              <div className="flex items-center justify-between gap-4">
+                <dt className="flex items-center gap-1.5 text-muted-foreground">
+                  <FileText aria-hidden="true" className="size-4" />
+                  File
+                </dt>
+                <dd className="font-medium">
+                  {product.fileType.toUpperCase()}
+                  {product.fileSize ? ` · ${product.fileSize}` : ""}
+                </dd>
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-4">
               <dt className="flex items-center gap-1.5 text-muted-foreground">
                 <TrendingUp aria-hidden="true" className="size-4" />

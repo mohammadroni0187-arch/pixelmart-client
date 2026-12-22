@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Star, TrendingUp } from "lucide-react";
+import { ArrowRight, BadgeCheck, Star, TrendingUp } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -25,6 +25,15 @@ export function ProductCard({ product }: { product: Product }) {
   const remainingTags = product.tags.length - visibleTags.length;
   const detailsHref = `/products/${encodeURIComponent(product._id)}`;
 
+  // A discount only counts when the server sent one strictly below the price.
+  const discountPrice =
+    typeof product.discountPrice === "number" &&
+    product.discountPrice > 0 &&
+    product.discountPrice < product.price
+      ? product.discountPrice
+      : null;
+  const discounted = discountPrice !== null;
+
   return (
     <Card className="h-full pt-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-foreground/20">
       {/*
@@ -41,9 +50,16 @@ export function ProductCard({ product }: { product: Product }) {
 
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
-          <Badge variant="secondary" className="w-fit">
-            {product.category}
-          </Badge>
+          <span className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="secondary" className="w-fit">
+              {product.category}
+            </Badge>
+            {discounted && (
+              <Badge variant="destructive" className="w-fit">
+                Sale
+              </Badge>
+            )}
+          </span>
 
           {hasReviews ? (
             <span className="flex items-center gap-1 pt-0.5 text-xs font-medium text-muted-foreground">
@@ -90,8 +106,21 @@ export function ProductCard({ product }: { product: Product }) {
 
       <CardFooter className="mt-auto flex-col items-stretch gap-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-lg font-semibold tabular-nums">
-            {usdFormatter.format(product.price)}
+          <span className="flex items-baseline gap-2">
+            {discounted ? (
+              <>
+                <span className="text-lg font-semibold tabular-nums text-destructive">
+                  {usdFormatter.format(discountPrice)}
+                </span>
+                <span className="text-sm tabular-nums text-muted-foreground line-through">
+                  {usdFormatter.format(product.price)}
+                </span>
+              </>
+            ) : (
+              <span className="text-lg font-semibold tabular-nums">
+                {usdFormatter.format(product.price)}
+              </span>
+            )}
           </span>
           {product.totalSales > 0 && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -100,6 +129,18 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           )}
         </div>
+
+        {product.seller && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="truncate">{product.seller.name}</span>
+            {product.seller.verified && (
+              <BadgeCheck
+                aria-label="Verified seller"
+                className="size-3.5 shrink-0 text-emerald-500"
+              />
+            )}
+          </p>
+        )}
         <Link
           href={detailsHref}
           className={buttonVariants({
