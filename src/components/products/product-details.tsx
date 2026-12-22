@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { ProductImage } from "@/components/products/product-image";
 import { ProductPurchaseActions } from "@/components/products/product-purchase-actions";
+import { ProductReviews } from "@/components/products/product-reviews";
 import type { Product } from "@/lib/products";
 
 function formatPrice(price: number, currency: string): string {
@@ -198,6 +199,11 @@ export function ProductDetails({ product }: { product: Product }) {
 
           <ProductPurchaseActions product={product} />
         </aside>
+      </div>
+
+      {/* Reviews sit below the two-column layout so they span the page. */}
+      <div className="mt-8">
+        <ProductReviews productId={product._id} />
       </div>
     </div>
   );
