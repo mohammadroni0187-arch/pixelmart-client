@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   FolderDown,
   LayoutDashboard,
+  MessageSquare,
   ReceiptText,
   ShoppingCart,
 } from "lucide-react";
@@ -33,6 +34,12 @@ const buyerNav: readonly DashboardNavItem[] = [
     href: "/buyer/downloads",
     icon: FolderDown,
     isActive: (pathname) => pathname === "/buyer/downloads",
+  },
+  {
+    label: "My Reviews",
+    href: "/buyer/reviews",
+    icon: MessageSquare,
+    isActive: (pathname) => pathname === "/buyer/reviews",
   },
   {
     label: "My Cart",
