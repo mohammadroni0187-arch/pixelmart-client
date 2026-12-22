@@ -48,6 +48,12 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   INVALID_ORIGIN: "This request was blocked. Refresh the page and try again.",
   MISSING_OR_NULL_ORIGIN:
     "This request was blocked. Refresh the page and try again.",
+  state_mismatch:
+    "Your sign-in session expired or was already used. Please try again.",
+  account_not_linked:
+    "An account with this email already exists and could not be linked automatically.",
+  access_denied: "Google sign-in was cancelled.",
+  ACCOUNT_BLOCKED: "Your account has been blocked.",
 };
 
 /**

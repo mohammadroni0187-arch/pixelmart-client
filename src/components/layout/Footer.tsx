@@ -37,7 +37,7 @@ const LEGAL_LINKS: FooterLink[] = [
 const SOCIAL_LINKS = [
   {
     label: "GitHub",
-    href: "https://github.com",
+    href: "https://github.com/mohammadroni0187-arch",
   },
   {
     label: "X (Twitter)",
@@ -45,7 +45,7 @@ const SOCIAL_LINKS = [
   },
   {
     label: "LinkedIn",
-    href: "https://www.linkedin.com",
+    href: "https://www.linkedin.com/in/md-roni-2034733a2/",
   },
 ] as const;
 

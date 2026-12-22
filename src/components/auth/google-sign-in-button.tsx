@@ -52,9 +52,15 @@ export function GoogleSignInButton({
     setPending(true);
 
     try {
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
+      const targetPath =
+        callbackURL && callbackURL.startsWith("/") ? callbackURL : "/";
+
       const { error: signInError } = await authClient.signIn.social({
         provider: "google",
-        callbackURL: callbackURL ?? "/",
+        callbackURL: origin ? `${origin}${targetPath}` : targetPath,
+        ...(origin ? { errorCallbackURL: `${origin}/login` } : {}),
       });
 
       if (signInError) {

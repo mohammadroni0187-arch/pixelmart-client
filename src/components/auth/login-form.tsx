@@ -54,13 +54,20 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTarget = safeRedirectPath(searchParams.get("redirect"));
+  const oauthError = searchParams.get("error");
+  const initialFormError = oauthError
+    ? authErrorMessage(
+        { code: oauthError },
+        "Sign-in could not be completed. Please try again."
+      )
+    : null;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(initialFormError);
   const [pending, setPending] = useState(false);
 
   const validate = (): FieldErrors => {
