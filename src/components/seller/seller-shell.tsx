@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   ChartLine,
   LayoutDashboard,
+  MessageSquare,
   Package,
   Plus,
 } from "lucide-react";
@@ -41,6 +42,12 @@ const sellerNav: readonly DashboardNavItem[] = [
     href: "/seller/sales",
     icon: ChartLine,
     isActive: (pathname) => pathname === "/seller/sales",
+  },
+  {
+    label: "Customer Reviews",
+    href: "/seller/reviews",
+    icon: MessageSquare,
+    isActive: (pathname) => pathname === "/seller/reviews",
   },
 ];
 
