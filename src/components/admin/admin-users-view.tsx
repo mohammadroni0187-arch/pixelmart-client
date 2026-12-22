@@ -25,7 +25,7 @@ import {
   DashboardNotice,
 } from "@/components/dashboard/dashboard-shell";
 import { usePagedList } from "@/hooks/use-paged-list";
-import { AdminAuthError } from "@/lib/admin";
+import { AdminAuthError, AdminForbiddenError } from "@/lib/admin";
 import {
   blockUser,
   fetchAdminUsers,
@@ -114,7 +114,7 @@ export function AdminUsersView() {
       });
       list.retry();
     } catch (cause) {
-      if (cause instanceof AdminAuthError) {
+      if (cause instanceof AdminAuthError || cause instanceof AdminForbiddenError) {
         setForbidden(cause.message);
         return;
       }
@@ -141,7 +141,7 @@ export function AdminUsersView() {
       setFeedback({ tone: "success", text: `${user.name} — ${message}` });
       list.retry();
     } catch (cause) {
-      if (cause instanceof AdminAuthError) {
+      if (cause instanceof AdminAuthError || cause instanceof AdminForbiddenError) {
         setForbidden(cause.message);
         return;
       }
@@ -202,21 +202,21 @@ export function AdminUsersView() {
     );
   }
 
-  const { rows: users, pagination, page } = list.state;
+  const { rows: users, total, totalPages, page } = list.state;
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <DashboardStatCard
           label="Accounts found"
-          value={pagination.total}
+          value={total}
           hint="Matching the current filters"
           icon={UserRound}
         />
         <DashboardStatCard
           label="On this page"
           value={users.length}
-          hint={`Page ${page} of ${pagination.totalPages}`}
+          hint={`Page ${page} of ${Math.max(1, totalPages)}`}
           icon={UserRound}
           accent="primary"
         />
@@ -470,7 +470,7 @@ export function AdminUsersView() {
         </div>
       )}
 
-      {pagination.totalPages > 1 && (
+      {totalPages > 1 && (
         <nav
           aria-label="User pagination"
           className="flex items-center justify-between gap-4"
@@ -485,13 +485,13 @@ export function AdminUsersView() {
             Previous
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} of {pagination.totalPages}
+            Page {page} of {totalPages}
           </span>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            disabled={page >= pagination.totalPages}
+            disabled={page >= totalPages}
             onClick={() => list.setPage(page + 1)}
           >
             Next

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { ProductImage } from "@/components/products/product-image";
+import { ProductMediaGallery } from "@/components/products/product-media-gallery";
 import { ProductPurchaseActions } from "@/components/products/product-purchase-actions";
 import { ProductReviews } from "@/components/products/product-reviews";
 import type { Product } from "@/lib/products";
@@ -84,15 +84,12 @@ export function ProductDetails({ product }: { product: Product }) {
       <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
         {/* Left column: category cover art, description & tags */}
         <div className="space-y-6">
-          {/* Product thumbnail, or category cover art when none is set. */}
-          <ProductImage
-            image={product.image}
+          {/* Product thumbnail + optional preview gallery, with category art fallback. */}
+          <ProductMediaGallery
+            title={product.title}
             category={product.category}
-            alt={`${product.title} thumbnail`}
-            className="aspect-16/10 w-full rounded-2xl border shadow-sm"
-            patternClassName="[background-size:16px_16px]"
-            initialClassName="-right-6 -bottom-10 text-[10rem] leading-none font-black text-white/25 select-none sm:text-[12rem]"
-            labelClassName="absolute bottom-4 left-4 rounded-full bg-black/30 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm"
+            image={product.image}
+            previewImages={product.previewImages}
           />
 
           <section

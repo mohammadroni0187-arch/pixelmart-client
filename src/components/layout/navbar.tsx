@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, Search, ShoppingBag, ShoppingCart, X } from "lucide-react";
 
 import { ProfileMenu } from "@/components/layout/profile-menu";
 import { authClient } from "@/lib/auth-client";
+import { fetchCart } from "@/lib/cart";
+import { isAbortError } from "@/lib/products";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 const NAV_LINKS = [
@@ -25,7 +27,47 @@ const Navbar = () => {
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
   const signedIn = user != null;
-  const showCartLink = !signedIn || user?.role === "buyer";
+  const isBuyer = user?.role === "buyer";
+  const showCartLink = !signedIn || isBuyer;
+  const [cartBadge, setCartBadge] = useState<{
+    userId: string;
+    count: number;
+  } | null>(null);
+  const [cartRefreshTick, setCartRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const handleCartUpdated = () => {
+      setCartRefreshTick((value) => value + 1);
+    };
+    window.addEventListener("pixelmart:cart-updated", handleCartUpdated);
+    return () => {
+      window.removeEventListener("pixelmart:cart-updated", handleCartUpdated);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isPending || !user || !isBuyer) return;
+
+    const controller = new AbortController();
+    let active = true;
+
+    fetchCart(controller.signal)
+      .then((cart) => {
+        if (!active) return;
+        setCartBadge({ userId: user.id, count: cart.summary.itemCount });
+      })
+      .catch((cause: unknown) => {
+        if (!active || isAbortError(cause)) return;
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [isPending, user, isBuyer, cartRefreshTick]);
+
+  const cartCount =
+    user && isBuyer && cartBadge?.userId === user.id ? cartBadge.count : 0;
 
   const profileUser = user
     ? {
@@ -94,12 +136,12 @@ const Navbar = () => {
           <span className="text-xl font-bold tracking-tight">PixelMart</span>
         </Link>
 
-        <div className="hidden items-center gap-6 md:flex lg:gap-8">
+        <div className="hidden items-center gap-4 md:flex lg:gap-7">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.label}
               href={link.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               {link.label}
             </Link>
@@ -118,10 +160,24 @@ const Navbar = () => {
           {showCartLink && (
             <Link
               href="/cart"
-              aria-label="Cart"
-              className={buttonVariants({ variant: "ghost", size: "icon" })}
+              aria-label={
+                cartCount > 0 ? `Cart (${cartCount} items)` : "Cart"
+              }
+              className={buttonVariants({
+                variant: "ghost",
+                size: "icon",
+                className: "relative",
+              })}
             >
               <ShoppingCart className="size-5" aria-hidden="true" />
+              {cartCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-0.5 -right-0.5 flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground tabular-nums"
+                >
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
             </Link>
           )}
 
@@ -166,9 +222,14 @@ const Navbar = () => {
               <Link
                 href="/cart"
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                Cart
+                <span>Cart</span>
+                {cartCount > 0 && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground tabular-nums">
+                    {cartCount}
+                  </span>
+                )}
               </Link>
             )}
             <div

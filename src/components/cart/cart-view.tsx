@@ -23,6 +23,7 @@ import {
   fetchCart,
   formatCartDate,
   formatCartPrice,
+  notifyCartUpdated,
   removeFromCart,
   type CartResponse,
 } from "@/lib/cart";
@@ -114,6 +115,7 @@ export function CartView({
 
     try {
       await removeFromCart(productId);
+      notifyCartUpdated();
       setAttempt((value) => value + 1);
     } catch (cause) {
       if (cause instanceof CartAuthError) {

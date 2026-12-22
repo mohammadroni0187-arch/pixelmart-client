@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { Mail, MapPin, ShoppingBag } from "lucide-react";
 
 // Read once per server process: Cache Components rejects `new Date()` calls
 // during render, and the year is stable for every request within a process.
@@ -31,8 +31,23 @@ const ACCOUNT_LINKS: FooterLink[] = [
 const LEGAL_LINKS: FooterLink[] = [
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms of Service", href: "/terms" },
-  { label: "Access denied", href: "/unauthorized" },
+  { label: "My Profile", href: "/profile" },
 ];
+
+const SOCIAL_LINKS = [
+  {
+    label: "GitHub",
+    href: "https://github.com",
+  },
+  {
+    label: "X (Twitter)",
+    href: "https://x.com",
+  },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com",
+  },
+] as const;
 
 const FooterColumn = ({
   title,
@@ -42,10 +57,10 @@ const FooterColumn = ({
   links: FooterLink[];
 }) => (
   <div>
-    <h3 className="mb-3 text-sm font-semibold tracking-wide">
+    <h3 className="mb-3 text-sm font-semibold tracking-wide text-foreground">
       {title}
     </h3>
-    <ul className="space-y-2 text-sm text-muted-foreground">
+    <ul className="space-y-2.5 text-sm text-muted-foreground">
       {links.map((link) => (
         <li key={link.href}>
           <Link
@@ -63,21 +78,48 @@ const FooterColumn = ({
 const Footer = () => {
   return (
     <footer className="border-t bg-muted/30">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-5 lg:px-8">
-        <div className="space-y-3">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-6 lg:px-8">
+        <div className="space-y-4 lg:col-span-2">
           <Link href="/" className="flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <ShoppingBag className="size-4" aria-hidden="true" />
             </span>
             <span className="text-lg font-bold tracking-tight">PixelMart</span>
           </Link>
-          <p className="max-w-xs text-sm text-muted-foreground">
+          <p className="max-w-xs text-sm leading-6 text-muted-foreground">
             Discover and purchase quality digital products from independent
-            creators.
+            creators. Creators keep 90% of every verified sale.
           </p>
-          <p className="max-w-xs text-sm text-muted-foreground">
-            Creators keep 90% of every verified sale.
-          </p>
+
+          <div className="space-y-1.5 text-xs text-muted-foreground">
+            <p className="flex items-center gap-2">
+              <Mail aria-hidden="true" className="size-3.5 shrink-0" />
+              <a
+                href="mailto:support@pixelmart.dev"
+                className="transition-colors hover:text-foreground"
+              >
+                support@pixelmart.dev
+              </a>
+            </p>
+            <p className="flex items-center gap-2">
+              <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
+              <span>Remote-first · Serving creators worldwide</span>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {SOCIAL_LINKS.map((social) => (
+              <a
+                key={social.label}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+              >
+                {social.label}
+              </a>
+            ))}
+          </div>
         </div>
 
         <FooterColumn title="Marketplace" links={MARKETPLACE_LINKS} />

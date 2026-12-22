@@ -20,6 +20,7 @@ import {
   CartDuplicateError,
   CartForbiddenError,
   fetchCart,
+  notifyCartUpdated,
 } from "@/lib/cart";
 import { isAbortError, type Product } from "@/lib/products";
 
@@ -99,6 +100,7 @@ export function ProductPurchaseActions({ product }: { product: Product }) {
     setBusyAction("cart");
     try {
       await addToCart(product._id);
+      notifyCartUpdated();
       if (currentKey) setInCartKey(currentKey);
       setNotice({
         tone: "success",
@@ -168,6 +170,7 @@ export function ProductPurchaseActions({ product }: { product: Product }) {
     setBusyAction("buy");
     try {
       await addToCart(product._id);
+      notifyCartUpdated();
       if (currentKey) setInCartKey(currentKey);
       router.push("/checkout");
     } catch (cause) {

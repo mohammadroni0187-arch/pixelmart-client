@@ -223,6 +223,12 @@ export async function addToCart(
   return payload as AddCartItemResponse;
 }
 
+export function notifyCartUpdated(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("pixelmart:cart-updated"));
+  }
+}
+
 export async function removeFromCart(
   productId: string,
   signal?: AbortSignal

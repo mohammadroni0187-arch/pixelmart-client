@@ -105,7 +105,7 @@ export function AdminPaymentsView() {
     );
   }
 
-  const { rows: payments, pagination, page } = list.state;
+  const { rows: payments, total, totalPages, page } = list.state;
 
   const paidTotal = payments
     .filter((payment) => payment.paymentStatus === "paid")
@@ -119,7 +119,7 @@ export function AdminPaymentsView() {
       <div className="grid gap-4 sm:grid-cols-3">
         <DashboardStatCard
           label="Transactions found"
-          value={pagination.total}
+          value={total}
           hint="Matching the current filters"
           icon={CreditCard}
         />
@@ -132,7 +132,7 @@ export function AdminPaymentsView() {
         />
         <DashboardStatCard
           label="Page"
-          value={`${page}/${pagination.totalPages}`}
+          value={`${page}/${Math.max(1, totalPages)}`}
           hint={`${PAGE_SIZE} transactions per page`}
           icon={CreditCard}
           accent="primary"
@@ -311,7 +311,7 @@ export function AdminPaymentsView() {
         </div>
       )}
 
-      {pagination.totalPages > 1 && (
+      {totalPages > 1 && (
         <nav
           aria-label="Payment pagination"
           className="flex items-center justify-between gap-4"
@@ -327,13 +327,13 @@ export function AdminPaymentsView() {
             Previous
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} of {pagination.totalPages}
+            Page {page} of {totalPages}
           </span>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            disabled={page >= pagination.totalPages}
+            disabled={page >= totalPages}
             onClick={() => list.setPage(page + 1)}
           >
             Next

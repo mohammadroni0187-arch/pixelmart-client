@@ -91,7 +91,7 @@ export function AdminOrdersView() {
     );
   }
 
-  const { rows: orders, pagination, page } = list.state;
+  const { rows: orders, total, totalPages, page } = list.state;
   const paidOnPage = orders.filter((order) => order.paymentStatus === "paid");
 
   return (
@@ -99,7 +99,7 @@ export function AdminOrdersView() {
       <div className="grid gap-4 sm:grid-cols-3">
         <DashboardStatCard
           label="Orders found"
-          value={pagination.total}
+          value={total}
           hint="Matching the current filters"
           icon={Package}
         />
@@ -112,7 +112,7 @@ export function AdminOrdersView() {
         />
         <DashboardStatCard
           label="Page"
-          value={`${page}/${pagination.totalPages}`}
+          value={`${page}/${Math.max(1, totalPages)}`}
           hint={`${PAGE_SIZE} orders per page`}
           icon={Package}
           accent="primary"
@@ -270,7 +270,7 @@ export function AdminOrdersView() {
         </ul>
       )}
 
-      {pagination.totalPages > 1 && (
+      {totalPages > 1 && (
         <nav
           aria-label="Order pagination"
           className="flex items-center justify-between gap-4"
@@ -286,13 +286,13 @@ export function AdminOrdersView() {
             Previous
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} of {pagination.totalPages}
+            Page {page} of {totalPages}
           </span>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            disabled={page >= pagination.totalPages}
+            disabled={page >= totalPages}
             onClick={() => list.setPage(page + 1)}
           >
             Next
