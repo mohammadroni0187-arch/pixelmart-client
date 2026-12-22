@@ -134,7 +134,7 @@ export default function Home() {
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
               <Link
-                href="#seller"
+                href="/become-a-seller"
                 className={buttonVariants({
                   variant: "outline",
                   size: "lg",
@@ -311,7 +311,7 @@ export default function Home() {
             </p>
             <div className="mt-8">
               <Link
-                href="/login"
+                href="/become-a-seller"
                 className={buttonVariants({
                   variant: "default",
                   size: "lg",
