@@ -10,15 +10,28 @@ type FooterLink = { label: string; href: string };
 const MARKETPLACE_LINKS: FooterLink[] = [
   { label: "Explore Products", href: "/products" },
   { label: "Categories", href: "/#categories" },
+  { label: "New & trending", href: "/products?sort=newest" },
+  { label: "Best selling", href: "/products?sort=best_selling" },
 ];
 
 const CREATOR_LINKS: FooterLink[] = [
-  { label: "Become a Seller", href: "/#seller" },
+  { label: "Become a Seller", href: "/become-a-seller" },
+  { label: "Seller Dashboard", href: "/seller" },
+  { label: "About PixelMart", href: "/about" },
+  { label: "Contact us", href: "/contact" },
 ];
 
 const ACCOUNT_LINKS: FooterLink[] = [
   { label: "Sign In", href: "/login" },
   { label: "Sign Up", href: "/signup" },
+  { label: "Buyer Dashboard", href: "/buyer" },
+  { label: "Cart", href: "/cart" },
+];
+
+const LEGAL_LINKS: FooterLink[] = [
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Terms of Service", href: "/terms" },
+  { label: "Access denied", href: "/unauthorized" },
 ];
 
 const FooterColumn = ({
@@ -50,7 +63,7 @@ const FooterColumn = ({
 const Footer = () => {
   return (
     <footer className="border-t bg-muted/30">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-5 lg:px-8">
         <div className="space-y-3">
           <Link href="/" className="flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -62,11 +75,15 @@ const Footer = () => {
             Discover and purchase quality digital products from independent
             creators.
           </p>
+          <p className="max-w-xs text-sm text-muted-foreground">
+            Creators keep 90% of every verified sale.
+          </p>
         </div>
 
         <FooterColumn title="Marketplace" links={MARKETPLACE_LINKS} />
         <FooterColumn title="For Creators" links={CREATOR_LINKS} />
         <FooterColumn title="Account" links={ACCOUNT_LINKS} />
+        <FooterColumn title="Legal" links={LEGAL_LINKS} />
       </div>
 
       <div className="border-t">

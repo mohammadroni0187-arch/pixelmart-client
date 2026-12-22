@@ -12,7 +12,9 @@ const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Explore Products", href: "/products" },
   { label: "Categories", href: "/#categories" },
-  { label: "Become a Seller", href: "/#seller" },
+  { label: "Become a Seller", href: "/become-a-seller" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ] as const;
 
 const Navbar = () => {
