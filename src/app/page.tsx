@@ -16,7 +16,10 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { FeaturedReviews } from "@/components/home/featured-reviews";
 import HeroShowcase from "@/components/home/hero-showcase";
+import { HeroSearch } from "@/components/home/hero-search";
+import { TrendingProducts } from "@/components/home/trending-products";
 import ProductList from "@/components/products/product-list";
 
 const VALUE_PROPS = [
@@ -119,6 +122,8 @@ export default function Home() {
               PixelMart connects independent creators with buyers looking for
               templates, tools, graphics and more — all in one marketplace.
             </p>
+
+            <HeroSearch />
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -233,6 +238,69 @@ export default function Home() {
           </div>
 
           <ProductList />
+        </div>
+      </section>
+
+      {/* Trending — best-selling approved products, fetched live */}
+      <section
+        id="trending"
+        aria-labelledby="trending-heading"
+        className="border-b bg-background"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <SectionEyebrow>Trending now</SectionEyebrow>
+              <h2
+                id="trending-heading"
+                className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+              >
+                What people are buying
+              </h2>
+              <p className="mt-2.5 text-muted-foreground">
+                The most-purchased approved products on the marketplace right
+                now, ranked by real confirmed sales.
+              </p>
+            </div>
+            <Link
+              href="/products?sort=best_selling"
+              className={buttonVariants({
+                variant: "outline",
+                size: "lg",
+                className: "gap-2",
+              })}
+            >
+              View all products
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
+
+          <TrendingProducts />
+        </div>
+      </section>
+
+      {/* Customer reviews — public featured reviews, no invented testimonials */}
+      <section
+        id="reviews"
+        aria-labelledby="reviews-heading"
+        className="border-b bg-muted/25"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mb-9 max-w-2xl">
+            <SectionEyebrow>Customer reviews</SectionEyebrow>
+            <h2
+              id="reviews-heading"
+              className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
+            >
+              What buyers are saying
+            </h2>
+            <p className="mt-2.5 text-muted-foreground">
+              Every review below comes from a verified purchase — only buyers
+              who actually paid for a product can leave one.
+            </p>
+          </div>
+
+          <FeaturedReviews />
         </div>
       </section>
 

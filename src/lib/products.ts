@@ -91,6 +91,27 @@ export const PRODUCT_SORT_OPTIONS: ReadonlyArray<{
   { value: "best_selling", label: "Best selling" },
 ];
 
+/** Asset types a seller may declare — mirrors the server's FILE_TYPES. */
+export const FILE_TYPES = [
+  "zip",
+  "pdf",
+  "png",
+  "jpg",
+  "webp",
+  "fig",
+  "sketch",
+  "ai",
+  "psd",
+  "mp4",
+  "other",
+] as const;
+
+export type FileType = (typeof FILE_TYPES)[number];
+
+export function isFileType(value: string): value is FileType {
+  return (FILE_TYPES as readonly string[]).includes(value);
+}
+
 export function isProductSort(value: string | null): value is ProductSort {
   return PRODUCT_SORT_OPTIONS.some((option) => option.value === value);
 }
@@ -104,6 +125,12 @@ export interface FetchProductsParams {
   minPrice?: number;
   /** Inclusive upper bound on `price` (USD, 0–10000). */
   maxPrice?: number;
+  /** Minimum average rating, 1–5 (server validates the range). */
+  minRating?: number;
+  /** Exact asset type match, e.g. "pdf" or "fig". */
+  fileType?: FileType;
+  /** When true, only products with a live discount are returned. */
+  onSale?: boolean;
   /** Server-side sorting; defaults to "newest". */
   sort?: ProductSort;
   page?: number;
@@ -133,6 +160,13 @@ export async function fetchProducts(
   }
   if (typeof params.maxPrice === "number") {
     url.searchParams.set("maxPrice", String(params.maxPrice));
+  }
+  if (typeof params.minRating === "number") {
+    url.searchParams.set("minRating", String(params.minRating));
+  }
+  if (params.fileType) url.searchParams.set("fileType", params.fileType);
+  if (params.onSale !== undefined) {
+    url.searchParams.set("onSale", String(params.onSale));
   }
   if (params.sort) url.searchParams.set("sort", params.sort);
   if (params.page) url.searchParams.set("page", String(params.page));
