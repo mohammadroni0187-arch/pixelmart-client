@@ -5,25 +5,46 @@
  * The shapes below mirror pixelmart-server/src/modules/products/products.routes.ts
  * (only approved products are returned; `fileId` and `reviewedBy` are projected out).
  */
+import { API_URL } from "@/lib/api";
 
 export interface Product {
   _id: string;
   sellerId: string;
   title: string;
+  /** One-line summary shown on cards and meta descriptions. */
+  shortDescription?: string | null;
   description: string;
   /** Price in USD (the API always stores `currency: "USD"`). */
   price: number;
+  /** Optional sale price, strictly lower than `price` when present. */
+  discountPrice?: number | null;
   currency: string;
   category: string;
   /** Optional public thumbnail URL. Missing/null falls back to category art. */
   image?: string | null;
+  /** Optional gallery of public preview screenshots. */
+  previewImages?: string[];
+  /** Digital asset type, e.g. "zip", "pdf", "fig". */
+  fileType?: string | null;
+  /** Human-readable size, e.g. "4.2 MB". */
+  fileSize?: string | null;
   tags: string[];
   status: string;
   totalSales: number;
   averageRating: number;
   reviewCount: number;
+  /** Public seller info joined by the API (never the seller's email). */
+  seller?: SellerInfo | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Public seller fields attached to product responses. */
+export interface SellerInfo {
+  id: string;
+  name: string;
+  image: string | null;
+  verified: boolean;
 }
 
 export interface ProductsPagination {
@@ -89,12 +110,6 @@ export interface FetchProductsParams {
   /** Server clamps this to 1–20 (default 12). */
   limit?: number;
 }
-
-const DEFAULT_API_URL = "http://localhost:5000";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-).replace(/\/+$/, "");
 
 export function isAbortError(error: unknown): boolean {
   return (

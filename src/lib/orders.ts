@@ -10,6 +10,7 @@
  * Stripe webhook signatures and re-fetches Checkout Sessions server-side
  * before marking any order paid.
  */
+import { API_URL } from "@/lib/api";
 import { isAbortError } from "@/lib/products";
 
 export type OrderStatus = "pending" | "paid" | "failed" | "cancelled";
@@ -145,12 +146,6 @@ export class OrderNotPendingError extends Error {
     this.paymentStatus = extra.paymentStatus;
   }
 }
-
-const DEFAULT_API_URL = "http://localhost:5000";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-).replace(/\/+$/, "");
 
 async function parseErrorBody(response: Response): Promise<Record<string, unknown>> {
   try {

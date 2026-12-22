@@ -13,6 +13,7 @@
  * Cloudinary credentials never reach the browser — uploads go straight to the
  * server, which stores the private asset and returns only its upload record ID.
  */
+import { API_URL } from "@/lib/api";
 import { isAbortError } from "@/lib/products";
 
 export type SellerProductStatus = "pending" | "approved" | "rejected";
@@ -163,12 +164,6 @@ export class SellerConflictError extends Error {
     this.name = "SellerConflictError";
   }
 }
-
-const DEFAULT_API_URL = "http://localhost:5000";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-).replace(/\/+$/, "");
 
 const NETWORK_ERROR_MESSAGE =
   "Could not reach the PixelMart API. Make sure the server is running and try again.";

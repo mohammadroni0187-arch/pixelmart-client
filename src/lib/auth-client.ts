@@ -11,11 +11,7 @@
 import { inferAdditionalFields } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
-const DEFAULT_API_URL = "http://localhost:5000";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-).replace(/\/+$/, "");
+import { API_URL } from "@/lib/api";
 
 export type UserRole = "admin" | "seller" | "buyer";
 

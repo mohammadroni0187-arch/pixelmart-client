@@ -6,12 +6,7 @@
  * credentials and uploads public images server-side. No credentials ever
  * reach the browser.
  */
-
-const DEFAULT_API_URL = "http://localhost:5000";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-).replace(/\/+$/, "");
+import { API_URL } from "@/lib/api";
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_IMAGE_URL_LENGTH = 2048;

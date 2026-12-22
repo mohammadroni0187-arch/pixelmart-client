@@ -11,13 +11,8 @@
  * The backend restricts these routes to authenticated admins and returns
  * only real database records (pending queues).
  */
+import { API_URL } from "@/lib/api";
 import { isAbortError } from "@/lib/products";
-
-const DEFAULT_API_URL = "http://localhost:5000";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-).replace(/\/+$/, "");
 
 /** Raw product document returned by GET /api/admin/products/pending. */
 export interface AdminPendingProduct {

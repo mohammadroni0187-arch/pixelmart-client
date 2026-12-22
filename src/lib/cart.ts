@@ -7,6 +7,7 @@
  * Mirrors pixelmart-server/src/modules/cart/cart.routes.ts.
  * Every request sends credentials so Better Auth session cookies are included.
  */
+import { API_URL } from "@/lib/api";
 import { isAbortError, type Product } from "@/lib/products";
 
 export interface CartItem {
@@ -67,12 +68,6 @@ export class CartNotFoundError extends Error {
     this.name = "CartNotFoundError";
   }
 }
-
-const DEFAULT_API_URL = "http://localhost:5000";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL
-).replace(/\/+$/, "");
 
 export function formatCartPrice(amount: number, currency = "USD"): string {
   const safeCurrency =
