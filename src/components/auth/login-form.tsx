@@ -17,6 +17,7 @@ import {
   FormAlert,
   PasswordToggle,
 } from "@/components/auth/auth-form-parts";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import {
   authClient,
   authErrorMessage,
@@ -222,6 +223,16 @@ export function LoginForm() {
         {pending ? "Signing in…" : "Sign In"}
         {!pending && <ArrowRight aria-hidden="true" />}
       </Button>
+
+      {/* Social sign-in renders only when the server has Google configured. */}
+      <div className="space-y-3 border-t pt-5">
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+          <span className="text-xs font-medium text-muted-foreground">or</span>
+          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        </div>
+        <GoogleSignInButton callbackURL={redirectTarget} />
+      </div>
 
       <p className="border-t pt-5 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
