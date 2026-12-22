@@ -25,9 +25,12 @@ import { Input } from "@/components/ui/input";
 import {
   DEFAULT_PRODUCT_SORT,
   fetchProducts,
+  FILE_TYPES,
   isAbortError,
+  isFileType,
   isProductSort,
   PRODUCT_SORT_OPTIONS,
+  type FileType,
   type ProductsResponse,
 } from "@/lib/products";
 
@@ -35,6 +38,16 @@ const PAGE_SIZE = 12;
 const DEBOUNCE_MS = 350;
 /** Matches the server bound (products must cost $0.01–$10,000). */
 const MAX_PRICE = 10000;
+/** Minimum rating options offered in the filter (server accepts 1–5). */
+const RATING_OPTIONS = [4, 3, 2, 1] as const;
+
+/** Reads a validated minimum rating from the URL (invalid values ignored). */
+function parseRatingParam(raw: string | null): number | undefined {
+  if (raw === null || raw.trim() === "") return undefined;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 5) return undefined;
+  return parsed;
+}
 
 type FetchResult =
   | { key: string; status: "success"; data: ProductsResponse }
@@ -89,11 +102,25 @@ function requestKey(
   category: string,
   minPrice: number | undefined,
   maxPrice: number | undefined,
+  minRating: number | undefined,
+  fileType: string,
+  onSale: boolean,
   sort: string,
   page: number,
   attempt: number
 ): string {
-  return `${search}::${category}::${minPrice ?? ""}::${maxPrice ?? ""}::${sort}::${page}::${attempt}`;
+  return [
+    search,
+    category,
+    minPrice ?? "",
+    maxPrice ?? "",
+    minRating ?? "",
+    fileType,
+    onSale ? "sale" : "",
+    sort,
+    page,
+    attempt,
+  ].join("::");
 }
 
 /**
@@ -114,6 +141,10 @@ const ExploreProducts = () => {
   const maxPrice = parsePriceParam(searchParams.get("maxPrice"));
   const sortValue = searchParams.get("sort");
   const sort = isProductSort(sortValue) ? sortValue : DEFAULT_PRODUCT_SORT;
+  const minRating = parseRatingParam(searchParams.get("minRating"));
+  const fileTypeRaw = (searchParams.get("fileType") ?? "").trim();
+  const fileType: FileType | "" = isFileType(fileTypeRaw) ? fileTypeRaw : "";
+  const onSale = searchParams.get("onSale") === "true";
   const pageParam = Number(searchParams.get("page"));
   const page =
     Number.isFinite(pageParam) && pageParam >= 1 ? Math.floor(pageParam) : 1;
@@ -226,10 +257,32 @@ const ExploreProducts = () => {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    const key = requestKey(q, category, minPrice, maxPrice, sort, page, attempt);
+    const key = requestKey(
+      q,
+      category,
+      minPrice,
+      maxPrice,
+      minRating,
+      fileType,
+      onSale,
+      sort,
+      page,
+      attempt
+    );
 
     fetchProducts(
-      { search: q, category, minPrice, maxPrice, sort, page, limit: PAGE_SIZE },
+      {
+        search: q,
+        category,
+        minPrice,
+        maxPrice,
+        minRating,
+        fileType: fileType === "" ? undefined : fileType,
+        onSale: onSale ? true : undefined,
+        sort,
+        page,
+        limit: PAGE_SIZE,
+      },
       controller.signal
     )
       .then((response) => {
@@ -259,7 +312,7 @@ const ExploreProducts = () => {
       active = false;
       controller.abort();
     };
-  }, [q, category, minPrice, maxPrice, sort, page, attempt]);
+  }, [q, category, minPrice, maxPrice, minRating, fileType, onSale, sort, page, attempt]);
 
   // Bring the user back to the top of the results when they change pages.
   useEffect(() => {
@@ -274,6 +327,9 @@ const ExploreProducts = () => {
     category,
     minPrice,
     maxPrice,
+    minRating,
+    fileType,
+    onSale,
     sort,
     page,
     attempt
@@ -303,6 +359,9 @@ const ExploreProducts = () => {
     category !== "" ||
     minPrice !== undefined ||
     maxPrice !== undefined ||
+    minRating !== undefined ||
+    fileType !== "" ||
+    onSale ||
     sort !== DEFAULT_PRODUCT_SORT ||
     page !== 1;
 
@@ -452,6 +511,86 @@ const ExploreProducts = () => {
             </select>
           </div>
 
+          <div className="flex items-center gap-1.5">
+            <label
+              htmlFor="min-rating"
+              className="text-sm whitespace-nowrap text-muted-foreground"
+            >
+              Rating
+            </label>
+            <select
+              id="min-rating"
+              value={minRating ?? ""}
+              onChange={(event) => {
+                const raw = event.target.value;
+                const parsed = raw === "" ? undefined : Number(raw);
+                updateUrl(
+                  {
+                    minRating:
+                      parsed !== undefined && Number.isInteger(parsed)
+                        ? String(parsed)
+                        : null,
+                    page: null,
+                  },
+                  "push"
+                );
+              }}
+              className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+            >
+              <option value="">Any rating</option>
+              {RATING_OPTIONS.map((value) => (
+                <option key={value} value={value}>
+                  {value}★ &amp; up
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <label
+              htmlFor="file-type"
+              className="text-sm whitespace-nowrap text-muted-foreground"
+            >
+              File
+            </label>
+            <select
+              id="file-type"
+              value={fileType}
+              onChange={(event) => {
+                const value = event.target.value;
+                updateUrl(
+                  {
+                    fileType:
+                      value !== "" && isFileType(value) ? value : null,
+                    page: null,
+                  },
+                  "push"
+                );
+              }}
+              className="h-9 rounded-lg border border-input bg-background px-2.5 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+            >
+              <option value="">Any file type</option>
+              {FILE_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {value.toUpperCase()}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Button
+            type="button"
+            variant={onSale ? "default" : "outline"}
+            size="sm"
+            aria-pressed={onSale}
+            className="h-9"
+            onClick={() =>
+              updateUrl({ onSale: onSale ? null : "true", page: null }, "push")
+            }
+          >
+            On sale
+          </Button>
+
           {hasActiveFilters && (
             <Button
               type="button"
@@ -551,7 +690,7 @@ const ExploreProducts = () => {
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               {hasActiveFilters
-                ? "Try a different keyword, price range or category."
+                ? "Try a different keyword, price range, rating or file type."
                 : "Approved products will appear here as soon as they are available."}
             </p>
           </div>
