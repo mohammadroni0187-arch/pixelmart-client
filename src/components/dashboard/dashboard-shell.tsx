@@ -117,6 +117,12 @@ export function DashboardShell({
   const { data: session, isPending } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // `/dashboard/*` is an alias of the canonical `/buyer`, `/seller` and
+  // `/admin` routes. Navigation state is computed from the canonical path so
+  // sidebar highlighting works identically on both URL shapes.
+  const navPathname =
+    pathname === "/dashboard" ? "/" : pathname.replace(/^\/dashboard(?=\/)/, "");
+
   const user = session?.user;
   const signedIn = user != null;
   const roleLabel = getRoleLabel(role);
@@ -201,13 +207,13 @@ export function DashboardShell({
       image: user.image ?? null,
     },
     items,
-    pathname,
+    pathname: navPathname,
   } as const;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start">
-        <aside className="sticky top-24 hidden max-h-[calc(100vh-7rem)] overflow-hidden rounded-2xl border bg-card shadow-xs lg:block">
+        <aside className="sticky top-24 hidden max-h-[calc(100vh-7rem)] overflow-hidden rounded-2xl border border-border/80 bg-linear-to-b from-card to-indigo-500/5 shadow-lg shadow-indigo-950/10 backdrop-blur lg:block">
           <DashboardSidebar {...sidebarProps} />
         </aside>
 
@@ -230,7 +236,7 @@ export function DashboardShell({
             </span>
           </div>
 
-          <header className="max-w-3xl">
+          <header className="max-w-3xl rounded-2xl border border-border/80 bg-linear-to-r from-card via-card to-indigo-500/10 p-5 shadow-lg shadow-indigo-950/10 sm:p-6">
             <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
               {roleLabel} Dashboard
             </p>

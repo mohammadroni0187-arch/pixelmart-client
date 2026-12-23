@@ -15,7 +15,7 @@ export const AUTH_LABEL_CLASS =
 
 /** Applied on top of the shadcn `Input`; `pl-10` leaves room for the icon. */
 export const AUTH_INPUT_CLASS =
-  "h-11 rounded-xl border-zinc-200 bg-white pl-10 text-[0.95rem] shadow-xs placeholder:text-zinc-400 hover:border-zinc-300 focus-visible:border-violet-500 focus-visible:ring-violet-500/20";
+  "h-10 rounded-xl border-input bg-background pl-10 text-[0.95rem] text-foreground shadow-xs placeholder:text-muted-foreground hover:border-ring focus-visible:border-violet-500 focus-visible:ring-violet-500/20";
 
 /** Applied on top of the shadcn `Button` for the primary submit action. */
 export const AUTH_SUBMIT_CLASS =
@@ -26,7 +26,7 @@ export function AuthFieldIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <Icon
       aria-hidden="true"
-      className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400"
+      className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
     />
   );
 }
@@ -70,7 +70,7 @@ export function PasswordToggle({
       type="button"
       onClick={onToggle}
       aria-label={visible ? "Hide password" : "Show password"}
-      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-zinc-400 transition-colors hover:text-zinc-700 focus-visible:ring-2 focus-visible:ring-violet-500/50 focus-visible:outline-none"
+      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-violet-500/50 focus-visible:outline-none"
     >
       {visible ? (
         <EyeOff aria-hidden="true" className="size-4" />
@@ -105,8 +105,8 @@ export function AuthCheckbox({
         onCheckedChange={(next) => onCheckedChange(next)}
         aria-invalid={invalid ? true : undefined}
         aria-describedby={describedBy}
-        className={`mt-px flex size-5 shrink-0 items-center justify-center rounded-md border bg-white transition-colors outline-none has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-violet-500/30 data-checked:border-violet-600 data-checked:bg-violet-600 data-disabled:opacity-50 ${
-          invalid ? "border-destructive" : "border-zinc-300 hover:border-zinc-400"
+        className={`mt-px flex size-5 shrink-0 items-center justify-center rounded-md border bg-background transition-colors outline-none has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-violet-500/30 data-checked:border-violet-600 data-checked:bg-violet-600 data-disabled:opacity-50 ${
+          invalid ? "border-destructive" : "border-input hover:border-ring"
         }`}
       >
         <Checkbox.Indicator>

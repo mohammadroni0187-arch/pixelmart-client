@@ -111,7 +111,25 @@ export interface SellerSalesSummary {
 export interface SellerDashboardResponse {
   success: true;
   overview: SellerOverview;
+  monthlySales: SellerMonthlySales[];
+  bestSellingProducts: BestSellingSellerProduct[];
   recentSales: SellerSale[];
+}
+
+export interface SellerMonthlySales {
+  month: string;
+  units: number;
+  grossRevenue: number;
+  commission: number;
+  sellerEarnings: number;
+}
+
+export interface BestSellingSellerProduct {
+  productId: string;
+  title: string;
+  category: string;
+  units: number;
+  sellerEarnings: number;
 }
 
 export interface SellerSalesResponse {
@@ -247,7 +265,12 @@ export async function fetchSellerDashboard(
     fallbackError: "Could not load your seller dashboard",
   });
 
-  if (!isRecord(payload.overview) || !Array.isArray(payload.recentSales)) {
+  if (
+    !isRecord(payload.overview) ||
+    !Array.isArray(payload.recentSales) ||
+    !Array.isArray(payload.monthlySales) ||
+    !Array.isArray(payload.bestSellingProducts)
+  ) {
     throw new Error("The server returned an unexpected response.");
   }
 

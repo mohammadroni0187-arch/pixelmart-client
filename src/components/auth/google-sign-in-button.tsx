@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { authClient, NETWORK_ERROR_MESSAGE } from "@/lib/auth-client";
@@ -50,6 +51,7 @@ export function GoogleSignInButton({
     if (pending) return;
     setError(null);
     setPending(true);
+    const toastId = toast.loading("Redirecting to Google...");
 
     try {
       const origin =
@@ -64,19 +66,21 @@ export function GoogleSignInButton({
       });
 
       if (signInError) {
-        setError(
-          signInError.message ?? "Google sign-in failed. Please try again."
-        );
+        const message =
+          signInError.message ?? "Google sign-in failed. Please try again.";
+        setError(message);
+        toast.error(message, { id: toastId });
         setPending(false);
       }
       // On success Better Auth redirects the browser to Google, so the
       // button stays disabled until the navigation happens.
     } catch (cause) {
-      setError(
+      const message =
         cause instanceof TypeError
           ? NETWORK_ERROR_MESSAGE
-          : "Something went wrong while starting Google sign-in."
-      );
+          : "Something went wrong while starting Google sign-in.";
+      setError(message);
+      toast.error(message, { id: toastId });
       setPending(false);
     }
   };

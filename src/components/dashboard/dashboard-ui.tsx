@@ -29,7 +29,7 @@ export function DashboardStatCard({
   accent?: DashboardStatAccent;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-xs">
+    <div className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-5 shadow-lg shadow-indigo-950/10 dark:shadow-indigo-950/25">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         <span

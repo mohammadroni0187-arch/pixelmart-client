@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowRight,
@@ -112,21 +113,24 @@ export function CartView({
     if (removingId !== null) return;
     setActionError(null);
     setRemovingId(productId);
+    const toastId = toast.loading("Removing item from cart...");
 
     try {
       await removeFromCart(productId);
       notifyCartUpdated();
       setAttempt((value) => value + 1);
+      toast.success("Item removed from your cart.", { id: toastId });
     } catch (cause) {
       if (cause instanceof CartAuthError) {
         router.replace(LOGIN_REDIRECT);
         return;
       }
-      setActionError(
+      const message =
         cause instanceof Error
           ? cause.message
-          : "Could not remove this item from your cart."
-      );
+          : "Could not remove this item from your cart.";
+      setActionError(message);
+      toast.error(message, { id: toastId });
     } finally {
       setRemovingId(null);
     }
@@ -274,7 +278,7 @@ export function CartView({
           return (
             <article
               key={item.productId}
-              className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center"
+              className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-4 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20 sm:flex-row sm:items-center"
             >
               <Link
                 href={`/products/${encodeURIComponent(item.productId)}`}
@@ -398,7 +402,7 @@ export function CartView({
         )}
       </div>
 
-      <aside className="rounded-2xl border bg-card p-6 shadow-sm lg:sticky lg:top-24">
+      <aside className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/10 p-6 shadow-xl shadow-indigo-950/10 dark:shadow-indigo-950/25 lg:sticky lg:top-24">
         <h2 className="text-lg font-semibold tracking-tight">Cart summary</h2>
 
         <dl className="my-5 space-y-3 border-y py-5 text-sm">

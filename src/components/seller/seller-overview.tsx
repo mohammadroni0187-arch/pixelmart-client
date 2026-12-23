@@ -73,7 +73,7 @@ function StatCard({
   } as const;
 
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-xs">
+    <div className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-5 shadow-lg shadow-indigo-950/10 dark:shadow-indigo-950/25">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         <span
@@ -149,10 +149,14 @@ export function SellerOverview() {
     );
   }
 
-  const { overview, recentSales } = result.data;
+  const { overview, recentSales, monthlySales, bestSellingProducts } = result.data;
   const currency = overview.currency || "USD";
   const commissionPercent = Math.round(overview.commissionRate * 100);
   const sellerSharePercent = Math.round(overview.sellerShareRate * 100);
+  const maxMonthlyGross = Math.max(
+    0,
+    ...monthlySales.map((month) => month.grossRevenue)
+  );
 
   return (
     <div className="space-y-6">
@@ -191,6 +195,81 @@ export function SellerOverview() {
             icon={CircleDollarSign}
             accent="primary"
           />
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
+        <div className="rounded-2xl border bg-card p-6 shadow-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">Monthly sales &amp; earnings</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Paid order data for the latest 12 months.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-primary" />Gross sales</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-emerald-500" />Your earnings</span>
+            </div>
+          </div>
+          <div
+            role="img"
+            aria-label={`Monthly sales and seller earnings chart, with ${monthlySales.reduce((sum, month) => sum + month.units, 0)} paid product sales in the last 12 months.`}
+            className="mt-6 grid h-48 grid-cols-12 items-end gap-2 border-b pb-2"
+          >
+            {monthlySales.map((month) => {
+              const grossHeight = maxMonthlyGross
+                ? Math.max(2, (month.grossRevenue / maxMonthlyGross) * 100)
+                : 0;
+              const earningsHeight = maxMonthlyGross
+                ? Math.max(2, (month.sellerEarnings / maxMonthlyGross) * 100)
+                : 0;
+              const label = new Intl.DateTimeFormat("en-US", {
+                month: "short",
+                timeZone: "UTC",
+              }).format(new Date(`${month.month}-01T00:00:00Z`));
+              return (
+                <div key={month.month} className="flex h-full min-w-0 flex-col justify-end">
+                  <div className="flex h-[calc(100%-1.25rem)] items-end justify-center gap-0.5">
+                    <div
+                      title={`${label}: ${formatCartPrice(month.grossRevenue, currency)} gross`}
+                      className="w-1/3 rounded-t bg-primary/80"
+                      style={{ height: `${grossHeight}%` }}
+                    />
+                    <div
+                      title={`${label}: ${formatCartPrice(month.sellerEarnings, currency)} earned`}
+                      className="w-1/3 rounded-t bg-emerald-500/80"
+                      style={{ height: `${earningsHeight}%` }}
+                    />
+                  </div>
+                  <span className="mt-1 truncate text-center text-[10px] text-muted-foreground">{label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border bg-card p-6 shadow-xs">
+          <h2 className="text-lg font-semibold">Best-selling products</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Ranked by confirmed paid units.</p>
+          {bestSellingProducts.length === 0 ? (
+            <p className="mt-5 rounded-xl border border-dashed bg-muted/20 p-5 text-center text-sm text-muted-foreground">
+              Products with paid sales will appear here.
+            </p>
+          ) : (
+            <ol className="mt-4 divide-y border-t">
+              {bestSellingProducts.map((product, index) => (
+                <li key={product.productId} className="flex items-center gap-3 py-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-semibold">{index + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{product.title}</p>
+                    <p className="text-xs text-muted-foreground">{product.category} · {product.units} sold</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">{formatCartPrice(product.sellerEarnings, currency)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </section>
 

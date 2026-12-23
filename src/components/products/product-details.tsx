@@ -94,7 +94,7 @@ export function ProductDetails({ product }: { product: Product }) {
 
           <section
             aria-labelledby="product-description-heading"
-            className="rounded-2xl border bg-card p-6"
+            className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
           >
             <h2
               id="product-description-heading"
@@ -110,7 +110,7 @@ export function ProductDetails({ product }: { product: Product }) {
           {product.tags.length > 0 && (
             <section
               aria-labelledby="product-tags-heading"
-              className="rounded-2xl border bg-card p-6"
+              className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
             >
               <h2
                 id="product-tags-heading"
@@ -131,7 +131,7 @@ export function ProductDetails({ product }: { product: Product }) {
         </div>
 
         {/* Right column: summary card & actions */}
-        <aside className="rounded-2xl border bg-card p-6 shadow-sm lg:sticky lg:top-24">
+        <aside className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/10 p-6 shadow-xl shadow-indigo-950/10 dark:shadow-indigo-950/25 lg:sticky lg:top-24">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{product.category}</Badge>
             <Badge variant="outline">
@@ -187,9 +187,12 @@ export function ProductDetails({ product }: { product: Product }) {
           {product.seller && (
             <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
               <span>By</span>
-              <span className="font-medium text-foreground">
+              <Link
+                href={`/creators/${encodeURIComponent(product.seller.id)}`}
+                className="font-medium text-foreground underline-offset-4 hover:underline"
+              >
                 {product.seller.name}
-              </span>
+              </Link>
               {product.seller.verified && (
                 <BadgeCheck
                   aria-label="Verified seller"

@@ -1,8 +1,11 @@
 /**
  * Types and fetch helpers for the existing admin-only APIs:
+ *   GET   ${NEXT_PUBLIC_API_URL}/api/admin/products?status=pending|approved|rejected|archived
  *   GET   ${NEXT_PUBLIC_API_URL}/api/admin/products/pending
  *   PATCH ${NEXT_PUBLIC_API_URL}/api/admin/products/:id/approve
  *   PATCH ${NEXT_PUBLIC_API_URL}/api/admin/products/:id/reject
+ *   PATCH ${NEXT_PUBLIC_API_URL}/api/admin/products/:id/archive
+ *   DELETE ${NEXT_PUBLIC_API_URL}/api/admin/products/:id
  *   GET   ${NEXT_PUBLIC_API_URL}/api/admin/seller-applications
  *   PATCH ${NEXT_PUBLIC_API_URL}/api/admin/seller-applications/:id/approve
  *   PATCH ${NEXT_PUBLIC_API_URL}/api/admin/seller-applications/:id/reject
@@ -30,6 +33,8 @@ export interface AdminPendingProduct {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export type AdminProductStatus = "pending" | "approved" | "rejected" | "archived";
 
 /** Raw sellerApplication document returned by GET /api/admin/seller-applications. */
 export interface AdminSellerApplication {
@@ -87,7 +92,7 @@ async function parseErrorBody(
 async function adminRequest<T>(
   path: string,
   options: {
-    method?: "GET" | "PATCH";
+    method?: "GET" | "PATCH" | "DELETE";
     body?: unknown;
     signal?: AbortSignal;
     fallback: string;
@@ -170,6 +175,27 @@ export async function fetchPendingProducts(
   };
 }
 
+export async function fetchAdminProducts(
+  status: AdminProductStatus,
+  signal?: AbortSignal
+): Promise<AdminPendingProductsResponse> {
+  const payload = await adminRequest<AdminPendingProductsResponse>(
+    `/api/admin/products?status=${encodeURIComponent(status)}`,
+    { signal, fallback: `Could not load ${status} products` }
+  );
+  if (payload.success !== true || !Array.isArray(payload.products)) {
+    throw new Error("The server returned an unexpected response.");
+  }
+  return {
+    success: true,
+    total:
+      typeof payload.total === "number"
+        ? payload.total
+        : payload.products.length,
+    products: payload.products,
+  };
+}
+
 async function readActionMessage(
   payload: { success?: unknown; message?: unknown },
   fallback: string
@@ -212,6 +238,22 @@ export async function rejectPendingProduct(
     }
   );
   return readActionMessage(payload, "Product rejected successfully");
+}
+
+export async function archiveAdminProduct(id: string): Promise<string> {
+  const payload = await adminRequest<{ success?: boolean; message?: string }>(
+    `/api/admin/products/${encodeURIComponent(id)}/archive`,
+    { method: "PATCH", fallback: "Could not archive this product" }
+  );
+  return readActionMessage(payload, "Product archived successfully");
+}
+
+export async function deleteAdminProduct(id: string): Promise<string> {
+  const payload = await adminRequest<{ success?: boolean; message?: string }>(
+    `/api/admin/products/${encodeURIComponent(id)}`,
+    { method: "DELETE", fallback: "Could not delete this product" }
+  );
+  return readActionMessage(payload, "Product deleted successfully");
 }
 
 export async function fetchPendingSellerApplications(

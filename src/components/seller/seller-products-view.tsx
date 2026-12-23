@@ -17,6 +17,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { ProductImage } from "@/components/products/product-image";
 import { SellerErrorPanel } from "@/components/seller/seller-shell";
@@ -218,13 +219,18 @@ export function SellerProductsView() {
     setDeletingId(product._id);
     setActionError(null);
     setSuccessMessage(null);
+    const toastId = toast.loading(`Deleting "${product.title}"…`);
 
     try {
       const message = await deleteSellerProduct(product._id);
       setConfirmingId(null);
       setSuccessMessage(message);
+      toast.success(message, { id: toastId });
       setAttempt((value) => value + 1);
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error ? cause.message : "Could not delete this product.";
+      toast.error(errorMessage, { id: toastId });
       if (cause instanceof SellerAuthError) {
         router.replace(loginRedirect);
         return;
@@ -233,9 +239,7 @@ export function SellerProductsView() {
         setActionError(cause.message);
         return;
       }
-      setActionError(
-        cause instanceof Error ? cause.message : "Could not delete this product."
-      );
+      setActionError(errorMessage);
     } finally {
       setDeletingId(null);
     }

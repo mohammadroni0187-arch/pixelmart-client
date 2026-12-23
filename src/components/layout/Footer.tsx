@@ -57,15 +57,15 @@ const FooterColumn = ({
   links: FooterLink[];
 }) => (
   <div>
-    <h3 className="mb-3 text-sm font-semibold tracking-wide text-foreground">
+    <h3 className="mb-3 text-sm font-semibold tracking-wide text-white">
       {title}
     </h3>
-    <ul className="space-y-2.5 text-sm text-muted-foreground">
+    <ul className="space-y-2.5 text-sm text-slate-400">
       {links.map((link) => (
         <li key={link.href}>
           <Link
             href={link.href}
-            className="transition-colors hover:text-foreground"
+            className="transition-colors hover:text-white"
           >
             {link.label}
           </Link>
@@ -77,7 +77,8 @@ const FooterColumn = ({
 
 const Footer = () => {
   return (
-    <footer className="border-t bg-muted/30">
+    <footer className="relative overflow-hidden border-t border-white/10 bg-[#091127] text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute -top-40 right-0 size-96 rounded-full bg-indigo-600/15 blur-[110px]" />
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-6 lg:px-8">
         <div className="space-y-4 lg:col-span-2">
           <Link href="/" className="flex items-center gap-2">
@@ -86,17 +87,17 @@ const Footer = () => {
             </span>
             <span className="text-lg font-bold tracking-tight">PixelMart</span>
           </Link>
-          <p className="max-w-xs text-sm leading-6 text-muted-foreground">
+          <p className="max-w-xs text-sm leading-6 text-slate-400">
             Discover and purchase quality digital products from independent
             creators. Creators keep 90% of every verified sale.
           </p>
 
-          <div className="space-y-1.5 text-xs text-muted-foreground">
+          <div className="space-y-1.5 text-xs text-slate-400">
             <p className="flex items-center gap-2">
               <Mail aria-hidden="true" className="size-3.5 shrink-0" />
               <a
                 href="mailto:support@pixelmart.dev"
-                className="transition-colors hover:text-foreground"
+                className="transition-colors hover:text-white"
               >
                 support@pixelmart.dev
               </a>
@@ -114,7 +115,7 @@ const Footer = () => {
                 href={social.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-indigo-300/50 hover:bg-white/10 hover:text-white"
               >
                 {social.label}
               </a>
@@ -128,8 +129,8 @@ const Footer = () => {
         <FooterColumn title="Legal" links={LEGAL_LINKS} />
       </div>
 
-      <div className="border-t">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
+      <div className="relative border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-sm text-slate-500 sm:flex-row sm:px-6 lg:px-8">
           <p>© {CURRENT_YEAR} PixelMart. All rights reserved.</p>
           <p>All prices are listed in USD.</p>
         </div>

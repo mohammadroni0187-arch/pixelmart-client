@@ -9,6 +9,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   ArrowRight,
   BadgeCheck,
@@ -21,6 +22,7 @@ import {
   LoaderCircle,
   Mail,
   Package,
+  Phone,
   Plus,
   ReceiptText,
   ShieldCheck,
@@ -35,6 +37,7 @@ import type { LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import {
@@ -52,6 +55,7 @@ import {
   getRoleLabel,
   isDashboardRole,
 } from "@/lib/dashboard";
+import { fetchPrivateProfile, updatePrivateProfile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 
 const LOGIN_REDIRECT = `/login?redirect=${encodeURIComponent("/profile")}`;
@@ -147,9 +151,49 @@ export function ProfileView() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoSuccess, setPhotoSuccess] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [privateProfile, setPrivateProfile] = useState<{
+    userId: string;
+    phone: string;
+    bio: string;
+  } | null>(null);
+  const [privateProfileError, setPrivateProfileError] = useState<{
+    userId: string;
+    message: string;
+  } | null>(null);
+  const [profileReload, setProfileReload] = useState(0);
+  const [privateProfileDraft, setPrivateProfileDraft] = useState<{
+    userId: string;
+    phone: string;
+    bio: string;
+  } | null>(null);
+  const [privateProfileSaving, setPrivateProfileSaving] = useState(false);
+  const [privateProfileSaveError, setPrivateProfileSaveError] = useState<string | null>(null);
+  const [privateProfileSaveSuccess, setPrivateProfileSaveSuccess] = useState<string | null>(null);
 
   const user = session?.user;
   const signedIn = user != null;
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetchPrivateProfile()
+      .then((profile) => {
+        if (!active) return;
+        setPrivateProfile({ userId, ...profile });
+        setPrivateProfileError(null);
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setPrivateProfileError({
+          userId,
+          message: cause instanceof Error ? cause.message : "Could not load profile details.",
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, profileReload]);
 
   useEffect(() => {
     if (!isPending && !signedIn) {
@@ -175,6 +219,50 @@ export function ProfileView() {
   const photoChanged =
     user != null && parsedPhoto.ok && parsedPhoto.value !== currentImage;
   const photoBusy = photoSaving || photoUploading;
+  const privateProfileLoaded = user && privateProfile?.userId === user.id;
+  const phoneValue =
+    user && privateProfileDraft?.userId === user.id
+      ? privateProfileDraft.phone
+      : privateProfileLoaded
+        ? privateProfile.phone
+        : "";
+  const bioValue =
+    user && privateProfileDraft?.userId === user.id
+      ? privateProfileDraft.bio
+      : privateProfileLoaded
+        ? privateProfile.bio
+        : "";
+  const privateProfileChanged =
+    privateProfileLoaded &&
+    (phoneValue !== privateProfile.phone || bioValue !== privateProfile.bio);
+
+  const handleSavePrivateProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!user || !privateProfileLoaded || privateProfileSaving || !privateProfileChanged) return;
+    setPrivateProfileSaving(true);
+    setPrivateProfileSaveError(null);
+    setPrivateProfileSaveSuccess(null);
+    const toastId = toast.loading("Updating your profile...");
+    try {
+      const profile = await updatePrivateProfile({
+        phone: phoneValue,
+        bio: bioValue,
+      });
+      setPrivateProfile({ userId: user.id, ...profile });
+      setPrivateProfileDraft(null);
+      setPrivateProfileSaveSuccess("Your phone and bio have been updated.");
+      toast.success("Your phone and bio have been updated.", { id: toastId });
+      router.refresh();
+    } catch (cause) {
+      const message =
+        cause instanceof Error ? cause.message : "Could not update your profile.";
+      setPrivateProfileSaveError(message);
+      toast.error(message, { id: toastId });
+    } finally {
+      setPrivateProfileSaving(false);
+    }
+  };
+
 
   const handleSaveName = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -196,26 +284,29 @@ export function ProfileView() {
     }
 
     setSaving(true);
+    const toastId = toast.loading("Updating your display name...");
     try {
       const { error } = await authClient.updateUser({ name: trimmedName });
       if (error) {
-        setSaveError(
-          authErrorMessage(
-            error,
-            "Could not update your profile. Please try again."
-          )
+        const message = authErrorMessage(
+          error,
+          "Could not update your profile. Please try again."
         );
+        setSaveError(message);
+        toast.error(message, { id: toastId });
         return;
       }
 
       await refetch();
       setNameDraft(null);
       setSaveSuccess("Your display name has been updated.");
+      toast.success("Your display name has been updated.", { id: toastId });
       router.refresh();
     } catch {
-      setSaveError(
-        "Could not reach PixelMart. Make sure the server is running and try again."
-      );
+      const message =
+        "Could not reach PixelMart. Make sure the server is running and try again.";
+      setSaveError(message);
+      toast.error(message, { id: toastId });
     } finally {
       setSaving(false);
     }
@@ -268,32 +359,34 @@ export function ProfileView() {
     }
 
     setPhotoSaving(true);
+    const toastId = toast.loading("Updating your profile photo...");
     try {
       const { error } = await authClient.updateUser({
         image: parsedPhoto.value,
       });
       if (error) {
-        setPhotoError(
-          authErrorMessage(
-            error,
-            "Could not update your profile photo. Please try again."
-          )
+        const message = authErrorMessage(
+          error,
+          "Could not update your profile photo. Please try again."
         );
+        setPhotoError(message);
+        toast.error(message, { id: toastId });
         return;
       }
 
       await refetch();
       setPhotoDraft(null);
-      setPhotoSuccess(
-        parsedPhoto.value
-          ? "Your profile photo has been updated."
-          : "Your profile photo has been removed."
-      );
+      const message = parsedPhoto.value
+        ? "Your profile photo has been updated."
+        : "Your profile photo has been removed.";
+      setPhotoSuccess(message);
+      toast.success(message, { id: toastId });
       router.refresh();
     } catch {
-      setPhotoError(
-        "Could not reach PixelMart. Make sure the server is running and try again."
-      );
+      const message =
+        "Could not reach PixelMart. Make sure the server is running and try again.";
+      setPhotoError(message);
+      toast.error(message, { id: toastId });
     } finally {
       setPhotoSaving(false);
     }
@@ -329,7 +422,7 @@ export function ProfileView() {
       <div className="mt-8 grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
         <section
           aria-labelledby="profile-summary-heading"
-          className="rounded-2xl border bg-card p-6 shadow-xs"
+          className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
         >
           <div className="flex items-center gap-4">
             <UserAvatar
@@ -373,6 +466,15 @@ export function ProfileView() {
                 {user.email}
               </dd>
             </div>
+            <div className="flex items-start justify-between gap-4">
+              <dt className="flex items-center gap-2 text-muted-foreground">
+                <Phone aria-hidden="true" className="size-4 shrink-0" />
+                Phone
+              </dt>
+              <dd className="min-w-0 text-right font-medium break-all">
+                {privateProfileLoaded ? privateProfile.phone || "Not provided" : "Loading…"}
+              </dd>
+            </div>
             <div className="flex items-center justify-between gap-4">
               <dt className="flex items-center gap-2 text-muted-foreground">
                 <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
@@ -409,7 +511,7 @@ export function ProfileView() {
         <div className="space-y-6">
           <section
             aria-labelledby="profile-photo-heading"
-            className="rounded-2xl border bg-card p-6 shadow-xs"
+            className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
           >
             <h2
               id="profile-photo-heading"
@@ -583,8 +685,77 @@ export function ProfileView() {
           </section>
 
           <section
+            aria-labelledby="profile-contact-heading"
+            className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
+          >
+            <h2 id="profile-contact-heading" className="text-lg font-semibold tracking-tight">
+              Contact details &amp; bio
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Your phone is private. Your bio is shown on your public creator profile when you sell.
+            </p>
+            {privateProfileError?.userId === user.id ? (
+              <div className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                <p role="alert">{privateProfileError.message}</p>
+                <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setProfileReload((value) => value + 1)}>
+                  Try again
+                </Button>
+              </div>
+            ) : !privateProfileLoaded ? (
+              <p role="status" className="mt-4 text-sm text-muted-foreground">Loading contact details…</p>
+            ) : (
+              <form className="mt-5 space-y-4" onSubmit={(event) => void handleSavePrivateProfile(event)}>
+                <div className="space-y-1.5">
+                  <label htmlFor="profile-phone" className="text-sm font-medium">Phone</label>
+                  <Input
+                    id="profile-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={30}
+                    value={phoneValue}
+                    disabled={privateProfileSaving}
+                    onChange={(event) => {
+                      setPrivateProfileDraft({ userId: user.id, phone: event.target.value, bio: bioValue });
+                      setPrivateProfileSaveError(null);
+                      setPrivateProfileSaveSuccess(null);
+                    }}
+                    placeholder="+1 555 123 4567"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="profile-bio" className="text-sm font-medium">Bio</label>
+                  <Textarea
+                    id="profile-bio"
+                    value={bioValue}
+                    maxLength={500}
+                    rows={4}
+                    disabled={privateProfileSaving}
+                    onChange={(event) => {
+                      setPrivateProfileDraft({ userId: user.id, phone: phoneValue, bio: event.target.value });
+                      setPrivateProfileSaveError(null);
+                      setPrivateProfileSaveSuccess(null);
+                    }}
+                    placeholder="A short introduction to your work and creative interests."
+                  />
+                  <p className="text-xs text-muted-foreground">{bioValue.length}/500 characters.</p>
+                </div>
+                {privateProfileSaveError && (
+                  <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{privateProfileSaveError}</p>
+                )}
+                {privateProfileSaveSuccess && (
+                  <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">{privateProfileSaveSuccess}</p>
+                )}
+                <Button type="submit" disabled={privateProfileSaving || !privateProfileChanged}>
+                  {privateProfileSaving ? <LoaderCircle aria-hidden="true" className="animate-spin" /> : <Check aria-hidden="true" />}
+                  {privateProfileSaving ? "Saving…" : "Save details"}
+                </Button>
+              </form>
+            )}
+          </section>
+
+          <section
             aria-labelledby="profile-edit-heading"
-            className="rounded-2xl border bg-card p-6 shadow-xs"
+            className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
           >
             <h2
               id="profile-edit-heading"
@@ -676,7 +847,7 @@ export function ProfileView() {
 
           <section
             aria-labelledby="profile-dashboard-heading"
-            className="rounded-2xl border bg-card p-6 shadow-xs"
+            className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

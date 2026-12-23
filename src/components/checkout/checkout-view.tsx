@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowLeft,
@@ -121,6 +122,7 @@ export function CheckoutView() {
     if (submitting) return;
     setFeedback(null);
     setSubmitting(true);
+    const toastId = toast.loading("Creating your order...");
 
     let orderId: string | undefined;
     let tranId: string | undefined;
@@ -145,6 +147,7 @@ export function CheckoutView() {
       }
 
       const init = await initiateStripeCheckout(orderId);
+      toast.dismiss(toastId);
       // Full browser redirect to the official hosted Stripe Checkout page.
       window.location.assign(init.checkoutUrl);
     } catch (cause) {
@@ -173,6 +176,12 @@ export function CheckoutView() {
             : "Could not start payment. Please try again.",
         orderId,
       });
+      toast.error(
+        cause instanceof Error
+          ? cause.message
+          : "Could not start payment. Please try again.",
+        { id: toastId }
+      );
     } finally {
       setSubmitting(false);
     }
@@ -310,7 +319,7 @@ export function CheckoutView() {
         <div className="space-y-6">
           <section
             aria-labelledby="buyer-account-heading"
-            className="rounded-2xl border bg-card p-6"
+            className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
           >
             <h2
               id="buyer-account-heading"
@@ -333,7 +342,7 @@ export function CheckoutView() {
 
           <section
             aria-labelledby="order-items-heading"
-            className="rounded-2xl border bg-card p-6"
+            className="rounded-2xl border border-border/80 bg-linear-to-br from-card via-card to-indigo-500/5 p-6 shadow-lg shadow-indigo-950/5 dark:shadow-indigo-950/20"
           >
             <h2
               id="order-items-heading"
@@ -396,7 +405,7 @@ export function CheckoutView() {
           </section>
         </div>
 
-        <aside className="rounded-2xl border bg-card p-6 shadow-sm lg:sticky lg:top-24">
+        <aside className="rounded-2xl border border-border/80 bg-linear-to-b from-card to-indigo-500/10 p-6 shadow-xl shadow-indigo-950/10 dark:shadow-indigo-950/25 lg:sticky lg:top-24">
           <h2 className="text-lg font-semibold tracking-tight">Order summary</h2>
 
           <dl className="my-5 space-y-3 border-y py-5 text-sm">

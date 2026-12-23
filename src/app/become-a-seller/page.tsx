@@ -71,7 +71,7 @@ const PROCESS = [
 export default function BecomeASellerPage() {
   return (
     <>
-      <section className="relative isolate overflow-hidden border-b bg-zinc-950 text-white">
+      <section className="relative isolate overflow-hidden border-b bg-linear-to-br from-[#091127] via-indigo-950 to-violet-950 text-white">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 grid-lines opacity-70 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_0%,black,transparent)]"
@@ -143,7 +143,7 @@ export default function BecomeASellerPage() {
               <li key={step.title}>
                 <div className="h-full rounded-2xl border bg-card p-6">
                   <div className="flex items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-sm font-semibold text-white">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-950 text-sm font-semibold text-white">
                       {index + 1}
                     </span>
                     <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground ring-1 ring-border">

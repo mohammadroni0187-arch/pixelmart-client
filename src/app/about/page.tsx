@@ -47,7 +47,7 @@ const PRINCIPLES = [
 export default function AboutPage() {
   return (
     <>
-      <section className="relative isolate overflow-hidden border-b bg-zinc-950 text-white">
+      <section className="relative isolate overflow-hidden border-b bg-linear-to-br from-[#091127] via-indigo-950 to-violet-950 text-white">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 grid-lines opacity-70 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_0%,black,transparent)]"
@@ -163,7 +163,7 @@ export default function AboutPage() {
 
       <section className="bg-background">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="relative isolate overflow-hidden rounded-3xl bg-zinc-950 px-6 py-14 text-center text-white sm:px-12">
+          <div className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#091127] via-indigo-950 to-violet-950 px-6 py-14 text-center text-white sm:px-12">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 grid-lines opacity-60 [mask-image:radial-gradient(ellipse_60%_80%_at_50%_0%,black,transparent)]"
@@ -182,7 +182,7 @@ export default function AboutPage() {
                   className={buttonVariants({
                     variant: "default",
                     size: "lg",
-                    className: "h-12 gap-2 bg-white px-7 text-zinc-950 hover:bg-white/90",
+                    className: "h-12 gap-2 bg-indigo-300 px-7 text-indigo-950 hover:bg-indigo-200",
                   })}
                 >
                   Contact us

@@ -10,6 +10,7 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -152,6 +153,9 @@ export function AdminSellerApplicationsView() {
     setBusy({ id: application._id, action: "approve" });
     setFeedback(null);
     setFormError(null);
+    const toastId = toast.loading(
+      `Approving "${application.storeName}"…`
+    );
 
     try {
       const message = await approveSellerApplication(application._id);
@@ -159,20 +163,23 @@ export function AdminSellerApplicationsView() {
         tone: "success",
         text: `"${application.storeName}" — ${message}`,
       });
+      toast.success(`"${application.storeName}" — ${message}`, { id: toastId });
       setRejectingId(null);
       setReason("");
       setAttempt((value) => value + 1);
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error
+          ? cause.message
+          : "Could not approve this seller application. Please try again.";
+      toast.error(errorMessage, { id: toastId });
       if (cause instanceof AdminAuthError) {
         router.replace(LOGIN_REDIRECT);
         return;
       }
       setFeedback({
         tone: "error",
-        text:
-          cause instanceof Error
-            ? cause.message
-            : "Could not approve this seller application. Please try again.",
+        text: errorMessage,
       });
     } finally {
       setBusy(null);
@@ -213,6 +220,9 @@ export function AdminSellerApplicationsView() {
     setBusy({ id: application._id, action: "reject" });
     setFormError(null);
     setFeedback(null);
+    const toastId = toast.loading(
+      `Rejecting "${application.storeName}"…`
+    );
 
     try {
       const message = await rejectSellerApplication(
@@ -223,19 +233,21 @@ export function AdminSellerApplicationsView() {
         tone: "success",
         text: `"${application.storeName}" — ${message}`,
       });
+      toast.success(`"${application.storeName}" — ${message}`, { id: toastId });
       setRejectingId(null);
       setReason("");
       setAttempt((value) => value + 1);
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error
+          ? cause.message
+          : "Could not reject this seller application. Please try again.";
+      toast.error(errorMessage, { id: toastId });
       if (cause instanceof AdminAuthError) {
         router.replace(LOGIN_REDIRECT);
         return;
       }
-      setFormError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not reject this seller application. Please try again."
-      );
+      setFormError(errorMessage);
     } finally {
       setBusy(null);
     }

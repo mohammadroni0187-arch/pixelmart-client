@@ -25,6 +25,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { ProductImage } from "@/components/products/product-image";
 import { SellerErrorPanel } from "@/components/seller/seller-shell";
@@ -295,6 +296,8 @@ export function SellerProductForm(props: ProductFormProps) {
     });
     setUploadState({ status: "uploading", fileName: file.name, progress: 0 });
 
+    const toastId = toast.loading(`Uploading ${file.name}…`);
+
     try {
       const result = await uploadSellerProductFile(file, {
         signal: controller.signal,
@@ -305,10 +308,16 @@ export function SellerProductForm(props: ProductFormProps) {
             fileName: file.name,
             progress: percent,
           });
+          toast.loading(`Uploading ${file.name}… ${percent}%`, {
+            id: toastId,
+          });
         },
       });
 
-      if (uploadRequestRef.current !== requestId) return;
+      if (uploadRequestRef.current !== requestId) {
+        toast.dismiss(toastId);
+        return;
+      }
 
       setUploadState({
         status: "success",
@@ -316,11 +325,19 @@ export function SellerProductForm(props: ProductFormProps) {
         size: result.size,
         uploadId: result.uploadId,
       });
+      toast.success(`File uploaded — ${result.fileName}`, { id: toastId });
     } catch (cause) {
-      if (uploadRequestRef.current !== requestId) return;
-      if (isAbortError(cause)) return;
+      if (uploadRequestRef.current !== requestId) {
+        toast.dismiss(toastId);
+        return;
+      }
+      if (isAbortError(cause)) {
+        toast.dismiss(toastId);
+        return;
+      }
 
       if (cause instanceof SellerAuthError) {
+        toast.error(cause.message, { id: toastId });
         router.replace(loginRedirect);
         return;
       }
@@ -330,6 +347,7 @@ export function SellerProductForm(props: ProductFormProps) {
           ? cause.message
           : "Upload failed. Please try again.";
       setUploadState({ status: "error", fileName: file.name, message });
+      toast.error(message, { id: toastId });
     }
   };
 
@@ -363,16 +381,20 @@ export function SellerProductForm(props: ProductFormProps) {
       delete next.image;
       return next;
     });
+    const toastId = toast.loading("Uploading thumbnail…");
     try {
       const uploadedUrl = await uploadImageFile(file, "thumbnail");
       setImageUrl(uploadedUrl);
+      toast.success("Thumbnail uploaded", { id: toastId });
     } catch (cause) {
+      const message =
+        cause instanceof Error && cause.message
+          ? cause.message
+          : "Could not upload the thumbnail. Please try again.";
+      toast.error(message, { id: toastId });
       setFieldErrors((previous) => ({
         ...previous,
-        image:
-          cause instanceof Error && cause.message
-            ? cause.message
-            : "Could not upload the thumbnail. Please try again.",
+        image: message,
       }));
     } finally {
       setImageUploading(false);
@@ -466,30 +488,44 @@ export function SellerProductForm(props: ProductFormProps) {
 
     setFieldErrors({});
     setSubmitting(true);
+    const toastId = toast.loading(
+      isEdit ? "Saving your changes…" : "Submitting your product for review…"
+    );
 
     try {
+      let successMessage: string;
+
       if (isEdit) {
         if (!productId) {
           throw new Error("This product could not be identified.");
         }
-        await updateSellerProduct(productId, validation.data);
+        const result = await updateSellerProduct(productId, validation.data);
+        successMessage = result.message;
       } else {
         // Product creation requires a successful Cloudinary upload first.
         if (uploadState.status !== "success") {
           setFieldErrors({
             file: "Upload your product file before submitting.",
           });
+          toast.dismiss(toastId);
           return;
         }
-        await createSellerProduct({
+        const result = await createSellerProduct({
           ...validation.data,
           uploadId: uploadState.uploadId,
         });
+        successMessage = result.message;
       }
 
+      toast.success(successMessage, { id: toastId });
       router.push("/seller/products");
       router.refresh();
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error
+          ? cause.message
+          : "Something went wrong. Please try again.";
+      toast.error(errorMessage, { id: toastId });
       if (cause instanceof SellerAuthError) {
         router.replace(loginRedirect);
         return;
@@ -498,11 +534,7 @@ export function SellerProductForm(props: ProductFormProps) {
         setFormError("This product no longer exists. It may have been deleted.");
         return;
       }
-      setFormError(
-        cause instanceof Error
-          ? cause.message
-          : "Something went wrong. Please try again."
-      );
+      setFormError(errorMessage);
     } finally {
       setSubmitting(false);
     }
@@ -595,7 +627,7 @@ export function SellerProductForm(props: ProductFormProps) {
 
       {editProduct?.status === "approved" && (
         <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <p className="text-xs leading-5 text-muted-foreground">
             Saving changes to an approved product sets it back to{" "}
             <span className="font-medium text-foreground">Pending review</span>{" "}

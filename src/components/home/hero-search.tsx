@@ -33,7 +33,7 @@ export function HeroSearch() {
       onSubmit={handleSubmit}
       role="search"
       aria-label="Search the marketplace"
-      className="mt-8 w-full max-w-xl"
+      className="mt-8 w-80 max-w-md"
     >
       <label htmlFor="hero-search" className="sr-only">
         Search products
@@ -56,7 +56,7 @@ export function HeroSearch() {
           type="submit"
           size="sm"
           disabled={submitting}
-          className="h-10 shrink-0 gap-1.5 rounded-xl bg-white px-4 text-zinc-950 text-sm font-semibold hover:bg-white/90"
+          className="h-10 shrink-0 gap-1.5 rounded-xl bg-indigo-300 px-4 text-indigo-950 text-sm font-semibold hover:bg-indigo-200"
         >
           {submitting ? (
             <Loader2 aria-hidden="true" className="size-4 animate-spin" />

@@ -3,13 +3,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Archive,
   Check,
   LoaderCircle,
   PackageCheck,
   RefreshCw,
   ShieldAlert,
+  Trash2,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { ProductImage } from "@/components/products/product-image";
 import { Badge } from "@/components/ui/badge";
@@ -24,9 +27,12 @@ import {
 import {
   AdminAuthError,
   AdminForbiddenError,
+  archiveAdminProduct,
   approvePendingProduct,
-  fetchPendingProducts,
+  deleteAdminProduct,
+  fetchAdminProducts,
   rejectPendingProduct,
+  type AdminProductStatus,
   type AdminPendingProduct,
 } from "@/lib/admin";
 import { authClient } from "@/lib/auth-client";
@@ -45,12 +51,18 @@ type ProductsResult =
   | { key: string; status: "error"; error: string };
 
 type Feedback = { tone: "success" | "error"; text: string };
+const PRODUCT_STATUSES: AdminProductStatus[] = [
+  "pending",
+  "approved",
+  "rejected",
+  "archived",
+];
 
 function PendingProductsSkeleton() {
   return (
     <div
       aria-busy="true"
-      aria-label="Loading pending products"
+      aria-label="Loading products"
       className="space-y-4"
     >
       {[0, 1].map((i) => (
@@ -78,18 +90,19 @@ export function AdminPendingProductsView() {
   const isAdmin = user?.role === "admin";
 
   const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = useState<AdminProductStatus>("pending");
   const [result, setResult] = useState<ProductsResult | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState<{
     id: string;
-    action: "approve" | "reject";
+    action: "approve" | "reject" | "archive" | "delete";
   } | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const currentKey =
-    user && isAdmin ? `${user.id}::admin-products::${attempt}` : null;
+    user && isAdmin ? `${user.id}::admin-products::${status}::${attempt}` : null;
 
   useEffect(() => {
     if (!currentKey) return;
@@ -97,7 +110,7 @@ export function AdminPendingProductsView() {
     const controller = new AbortController();
     let active = true;
 
-    fetchPendingProducts(controller.signal)
+    fetchAdminProducts(status, controller.signal)
       .then((data) => {
         if (!active) return;
         setResult({
@@ -137,7 +150,8 @@ export function AdminPendingProductsView() {
       active = false;
       controller.abort();
     };
-  }, [currentKey, router]);
+
+  }, [currentKey, router, status]);
 
   const refreshList = () => {
     setFeedback(null);
@@ -153,6 +167,7 @@ export function AdminPendingProductsView() {
     setBusy({ id: product._id, action: "approve" });
     setFeedback(null);
     setFormError(null);
+    const toastId = toast.loading(`Approving "${product.title}"…`);
 
     try {
       const message = await approvePendingProduct(product._id);
@@ -160,20 +175,23 @@ export function AdminPendingProductsView() {
         tone: "success",
         text: `"${product.title}" — ${message}`,
       });
+      toast.success(`"${product.title}" — ${message}`, { id: toastId });
       setRejectingId(null);
       setReason("");
       setAttempt((value) => value + 1);
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error
+          ? cause.message
+          : "Could not approve this product. Please try again.";
+      toast.error(errorMessage, { id: toastId });
       if (cause instanceof AdminAuthError) {
         router.replace(LOGIN_REDIRECT);
         return;
       }
       setFeedback({
         tone: "error",
-        text:
-          cause instanceof Error
-            ? cause.message
-            : "Could not approve this product. Please try again.",
+        text: errorMessage,
       });
     } finally {
       setBusy(null);
@@ -214,6 +232,7 @@ export function AdminPendingProductsView() {
     setBusy({ id: product._id, action: "reject" });
     setFormError(null);
     setFeedback(null);
+    const toastId = toast.loading(`Rejecting "${product.title}"…`);
 
     try {
       const message = await rejectPendingProduct(product._id, trimmed);
@@ -221,19 +240,69 @@ export function AdminPendingProductsView() {
         tone: "success",
         text: `"${product.title}" — ${message}`,
       });
+      toast.success(`"${product.title}" — ${message}`, { id: toastId });
       setRejectingId(null);
       setReason("");
       setAttempt((value) => value + 1);
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error
+          ? cause.message
+          : "Could not reject this product. Please try again.";
+      toast.error(errorMessage, { id: toastId });
       if (cause instanceof AdminAuthError) {
         router.replace(LOGIN_REDIRECT);
         return;
       }
-      setFormError(
+      setFormError(errorMessage);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runModerationAction = async (
+    product: AdminPendingProduct,
+    action: "archive" | "delete"
+  ) => {
+    if (busy) return;
+    if (
+      action === "delete" &&
+      !window.confirm(
+        `Permanently delete "${product.title}"? Products with paid or pending orders cannot be deleted.`
+      )
+    ) {
+      return;
+    }
+
+    setBusy({ id: product._id, action });
+    setFeedback(null);
+    const toastId = toast.loading(
+      action === "archive"
+        ? `Archiving "${product.title}"…`
+        : `Deleting "${product.title}"…`
+    );
+    try {
+      const message =
+        action === "archive"
+          ? await archiveAdminProduct(product._id)
+          : await deleteAdminProduct(product._id);
+      setFeedback({ tone: "success", text: `"${product.title}" — ${message}` });
+      toast.success(`"${product.title}" — ${message}`, { id: toastId });
+      setAttempt((value) => value + 1);
+    } catch (cause) {
+      const errorMessage =
         cause instanceof Error
           ? cause.message
-          : "Could not reject this product. Please try again."
-      );
+          : `Could not ${action} this product.`;
+      toast.error(errorMessage, { id: toastId });
+      if (cause instanceof AdminAuthError) {
+        router.replace(LOGIN_REDIRECT);
+        return;
+      }
+      setFeedback({
+        tone: "error",
+        text: errorMessage,
+      });
     } finally {
       setBusy(null);
     }
@@ -263,7 +332,7 @@ export function AdminPendingProductsView() {
   if (result.status === "error") {
     return (
       <DashboardErrorPanel
-        title="Couldn't load pending products"
+        title={`Couldn't load ${status} products`}
         message={result.error}
         onRetry={refreshList}
       />
@@ -275,12 +344,33 @@ export function AdminPendingProductsView() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">{products.length}</span>{" "}
-          {products.length === 1
-            ? "product is waiting for review."
-            : "products are waiting for review."}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="admin-product-status" className="text-sm font-medium">Status</label>
+          <select
+            id="admin-product-status"
+            value={status}
+            disabled={busy !== null}
+            onChange={(event) => {
+              const selected = PRODUCT_STATUSES.find(
+                (value) => value === event.target.value
+              );
+              if (!selected) return;
+              setStatus(selected);
+              setResult(null);
+              setFeedback(null);
+              setAttempt((value) => value + 1);
+            }}
+            className="h-9 rounded-lg border bg-background px-3 text-sm"
+          >
+            {PRODUCT_STATUSES.map((value) => (
+              <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>
+            ))}
+          </select>
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{products.length}</span>{" "}
+            {products.length === 1 ? "product" : "products"}
+          </p>
+        </div>
         <Button
           type="button"
           variant="outline"
@@ -302,8 +392,12 @@ export function AdminPendingProductsView() {
       {products.length === 0 ? (
         <DashboardEmptyState
           icon={PackageCheck}
-          title="No pending products"
-          description="New product submissions waiting for approval will appear here. Approved products go live in the storefront; rejected ones are returned to the seller with your reason."
+          title={`No ${status} products`}
+          description={
+            status === "pending"
+              ? "New product submissions waiting for approval will appear here."
+              : `Products with ${status} status will appear here.`
+          }
         />
       ) : (
         <ul className="space-y-4">
@@ -343,7 +437,7 @@ export function AdminPendingProductsView() {
                             variant="outline"
                             className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
                           >
-                            Pending review
+                            {product.status}
                           </Badge>
                           <Badge variant="secondary">{product.category}</Badge>
                         </div>
@@ -388,32 +482,70 @@ export function AdminPendingProductsView() {
                   </div>
 
                   <div className="mt-5 flex flex-wrap gap-2 border-t pt-4">
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={busy !== null}
-                      onClick={() => void handleApprove(product)}
-                    >
-                      {approving ? (
-                        <LoaderCircle
-                          aria-hidden="true"
-                          className="animate-spin"
-                        />
-                      ) : (
-                        <Check aria-hidden="true" />
-                      )}
-                      {approving ? "Approving…" : "Approve"}
-                    </Button>
+                    {status === "pending" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={busy !== null}
+                        onClick={() => void handleApprove(product)}
+                      >
+                        {approving ? (
+                          <LoaderCircle
+                            aria-hidden="true"
+                            className="animate-spin"
+                          />
+                        ) : (
+                          <Check aria-hidden="true" />
+                        )}
+                        {approving ? "Approving…" : "Approve"}
+                      </Button>
+                    )}
+                    {status === "pending" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={busy !== null}
+                        aria-expanded={rejectOpen}
+                        onClick={() => toggleRejectForm(product._id)}
+                      >
+                        <X aria-hidden="true" />
+                        {rejectOpen ? "Cancel rejection" : "Reject"}
+                      </Button>
+                    )}
+                    {status !== "archived" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={busy !== null}
+                        onClick={() => void runModerationAction(product, "archive")}
+                      >
+                        {busy?.id === product._id && busy.action === "archive" ? (
+                          <LoaderCircle aria-hidden="true" className="animate-spin" />
+                        ) : (
+                          <Archive aria-hidden="true" />
+                        )}
+                        {busy?.id === product._id && busy.action === "archive"
+                          ? "Archiving…"
+                          : "Archive"}
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="sm"
                       variant="destructive"
                       disabled={busy !== null}
-                      aria-expanded={rejectOpen}
-                      onClick={() => toggleRejectForm(product._id)}
+                      onClick={() => void runModerationAction(product, "delete")}
                     >
-                      <X aria-hidden="true" />
-                      {rejectOpen ? "Cancel rejection" : "Reject"}
+                      {busy?.id === product._id && busy.action === "delete" ? (
+                        <LoaderCircle aria-hidden="true" className="animate-spin" />
+                      ) : (
+                        <Trash2 aria-hidden="true" />
+                      )}
+                      {busy?.id === product._id && busy.action === "delete"
+                        ? "Deleting…"
+                        : "Delete"}
                     </Button>
                   </div>
 

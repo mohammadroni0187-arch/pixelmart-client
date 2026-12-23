@@ -13,6 +13,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { ProductImage } from "@/components/products/product-image";
 import { Badge } from "@/components/ui/badge";
@@ -98,18 +99,21 @@ export function AdminReviewsView() {
     setBusyId(review._id);
     setFormError(null);
     setFeedback(null);
+    const toastId = toast.loading(`Removing ${review.userName}'s review…`);
     try {
       const message = await removeReview(review._id, trimmed);
       setRemovingId(null);
       setReason("");
       setFeedback({ tone: "success", text: message });
+      toast.success(message, { id: toastId });
       list.retry();
     } catch (cause) {
-      setFormError(
+      const errorMessage =
         cause instanceof Error
           ? cause.message
-          : "Could not remove this review."
-      );
+          : "Could not remove this review.";
+      toast.error(errorMessage, { id: toastId });
+      setFormError(errorMessage);
     } finally {
       setBusyId(null);
     }
@@ -121,17 +125,21 @@ export function AdminReviewsView() {
     setBusyId(review._id);
     setFeedback(null);
     setFormError(null);
+    const toastId = toast.loading("Restoring this review…");
     try {
       const message = await restoreReview(review._id);
       setFeedback({ tone: "success", text: message });
+      toast.success(message, { id: toastId });
       list.retry();
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error
+          ? cause.message
+          : "Could not restore this review.";
+      toast.error(errorMessage, { id: toastId });
       setFeedback({
         tone: "error",
-        text:
-          cause instanceof Error
-            ? cause.message
-            : "Could not restore this review.",
+        text: errorMessage,
       });
     } finally {
       setBusyId(null);

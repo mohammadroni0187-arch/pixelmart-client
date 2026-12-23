@@ -289,7 +289,7 @@ const ProductList = () => {
         <>
           <div
             aria-busy={loading}
-            className={`grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${
+            className={`grid gap-4 transition-opacity sm:grid-cols-2 xl:grid-cols-3 ${
               loading ? "pointer-events-none opacity-60" : "opacity-100"
             }`}
           >

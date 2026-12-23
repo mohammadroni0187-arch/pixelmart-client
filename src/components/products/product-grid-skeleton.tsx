@@ -4,11 +4,23 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Loading placeholder for product grids — shared by the homepage product
  * list, the /products page and its Suspense fallback.
  */
-export const ProductGridSkeleton = () => (
+export const ProductGridSkeleton = ({ autoFit = false }: { autoFit?: boolean }) => (
   <div
     role="status"
     aria-label="Loading products"
-    className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+    className={
+      autoFit
+        ? "grid gap-4"
+        : "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+    }
+    style={
+      autoFit
+        ? {
+            gridTemplateColumns:
+              "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
+          }
+        : undefined
+    }
   >
     <span className="sr-only">Loading products…</span>
     {Array.from({ length: 8 }, (_, index) => (

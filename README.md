@@ -6,12 +6,13 @@ Frontend web application for **PixelMart**, a digital product marketplace built 
 
 ## Features
 
-- **Storefront & Discovery**: Dark-accent hero with live showcase and search, trending products, verified customer reviews, and an Explore page with search, category, price range, minimum rating, file type, on-sale filters, sorting, and pagination.
+- **Storefront & Discovery**: Live search, six newest approved featured products, sales-ranked trending products, featured creators, AI recommendations sourced from approved listings, verified customer reviews, and a fully filtered Explore page.
+- **Creator Profiles**: Public creator profiles with published products, linked from product details.
 - **Product Details**: Thumbnail + selectable preview image gallery with deterministic category-art fallback, sale/discount pricing, seller name & verified indicator, file type & size, verified-purchase reviews, and Cart / Buy Now actions.
-- **Authentication & Profile**: Email/password sign-in & sign-up, optional profile photo upload/URL with live preview, conditional Google OAuth button, safe `?redirect=` return URLs, and `/profile` management for updating display name and avatar.
+- **Authentication & Profile**: Email/password sign-in & sign-up, profile photo upload/URL, optional Google OAuth, safe `?redirect=` return URLs, and `/profile` management for display name, image, private phone, and creator bio (email remains read-only).
 - **Buyer Dashboard (`/buyer`)**: Overview stats, order history, order detail with Stripe payment retry and signed digital file downloads, saved cart, and My Reviews.
-- **Seller Dashboard (`/seller`)**: Revenue & 10%/90% commission breakdown, sales ledger, product creation/editing (private file upload + public thumbnail upload), and customer reviews view.
-- **Admin Dashboard (`/admin`)**: MongoDB-aggregated platform analytics & charts, pending product approval/rejection, seller application approval/rejection, user role & block management, read-only order and payment ledgers, and review moderation with restore.
+- **Seller Dashboard (`/seller`)**: MongoDB-aggregated monthly sales/earnings chart, best-selling products, 10%/90% revenue breakdown, sales ledger, product management, and customer reviews.
+- **Admin Dashboard (`/admin`)**: MongoDB-aggregated analytics, product queues for all moderation statuses with approve/reject/archive/delete, seller application management, user role & block management, and review moderation.
 - **Cart & Checkout**: Persistent buyer cart synced with a live navbar item count badge, server-calculated order summary, Stripe Checkout redirect, and verified Order Success / Failed / Cancelled pages.
 
 ---
@@ -19,7 +20,7 @@ Frontend web application for **PixelMart**, a digital product marketplace built 
 ## Technology Stack
 
 - **Framework**: Next.js 16.5 (App Router, Turbopack, Cache Components)
-- **UI**: React 19, Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Lucide icons
+- **UI**: React 19, Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Lucide icons, Framer Motion
 - **Language**: TypeScript 5
 - **Auth Client**: Better Auth React client (`better-auth/react`)
 
@@ -37,6 +38,7 @@ pixelmart-client/
 │   │   ├── cart/ & checkout/       # Cart & Checkout summary pages
 │   │   ├── orders/                 # Order history, detail, success, failed, cancelled pages
 │   │   ├── products/               # Explore products & dynamic /products/[id] details
+│   │   ├── creators/[id]/          # Public creator profiles
 │   │   ├── login/, signup/, profile/
 │   │   ├── about/, contact/, privacy/, terms/, become-a-seller/, unauthorized/
 │   │   ├── globals.css             # Tailwind v4 & semantic design tokens
@@ -82,6 +84,11 @@ Create `.env` (or `.env.local`) in `pixelmart-client/`:
 | `BETTER_AUTH_URL` | Recommended | Auth server URL matching backend (`http://localhost:5000`) |
 | `BETTER_AUTH_SECRET` | Recommended | Shared Better Auth secret (never commit actual secrets) |
 | `MONGODB_URI` | Optional | MongoDB URI if using Next-side auth route |
+
+AI provider keys belong only in the backend environment. Set `GEMINI_API_KEY`
+in `pixelmart-server`; never expose these through
+`NEXT_PUBLIC_*` variables. If neither is configured, the recommendation panel
+shows the API's not-configured message.
 
 ---
 

@@ -7,6 +7,7 @@ import {
   MessageSquare,
   Package,
   Plus,
+  Wallet,
 } from "lucide-react";
 
 import {
@@ -42,6 +43,12 @@ const sellerNav: readonly DashboardNavItem[] = [
     href: "/seller/sales",
     icon: ChartLine,
     isActive: (pathname) => pathname === "/seller/sales",
+  },
+  {
+    label: "Earnings",
+    href: "/seller/earnings",
+    icon: Wallet,
+    isActive: (pathname) => pathname === "/seller/earnings",
   },
   {
     label: "Customer Reviews",

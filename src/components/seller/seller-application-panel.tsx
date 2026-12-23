@@ -14,6 +14,7 @@ import {
   Store,
   XCircle,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -137,20 +138,26 @@ export function SellerApplicationPanel() {
     if (!validate()) return;
 
     setSubmitting(true);
+    const toastId = toast.loading("Submitting your application…");
     try {
       await submitSellerApplication({ storeName, description });
       setSubmitted(true);
       setStoreName("");
       setDescription("");
+      toast.success(
+        "Application submitted — we'll review it shortly.",
+        { id: toastId }
+      );
       // Bumping the attempt refetches the status from the server, which also
       // flips the frame to "application under review".
       setAttempt((value) => value + 1);
     } catch (error) {
-      setFormError(
+      const message =
         error instanceof Error
           ? error.message
-          : "Something went wrong while submitting your application."
-      );
+          : "Something went wrong while submitting your application.";
+      toast.error(message, { id: toastId });
+      setFormError(message);
     } finally {
       setSubmitting(false);
     }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import {
   ChevronLeft,
   ChevronRight,
@@ -197,6 +198,7 @@ export function ProductReviews({ productId }: { productId: string }) {
     }
 
     setSubmitting(true);
+    const toastId = toast.loading(editing ? "Updating your review..." : "Submitting your review...");
     try {
       if (editing && existing) {
         await updateReview(existing._id, { rating, comment: comment.trim() });
@@ -204,12 +206,16 @@ export function ProductReviews({ productId }: { productId: string }) {
         await createReview({ productId, rating, comment: comment.trim() });
       }
       refreshAfterWrite();
+      toast.success(editing ? "Review updated successfully." : "Review submitted successfully.", {
+        id: toastId,
+      });
     } catch (error) {
-      setFormError(
+      const message =
         error instanceof ReviewError || error instanceof Error
           ? error.message
-          : "Couldn't save your review. Please try again."
-      );
+          : "Couldn't save your review. Please try again.";
+      setFormError(message);
+      toast.error(message, { id: toastId });
     } finally {
       setSubmitting(false);
     }
@@ -219,6 +225,7 @@ export function ProductReviews({ productId }: { productId: string }) {
     if (!existing) return;
     setFormError(null);
     setSubmitting(true);
+    const toastId = toast.loading("Deleting your review...");
     try {
       await deleteReview(existing._id);
       setFormSuccess("Your review was deleted.");
@@ -228,10 +235,12 @@ export function ProductReviews({ productId }: { productId: string }) {
       setEditing(false);
       setPage(1);
       setAttempt((value) => value + 1);
+      toast.success("Review deleted successfully.", { id: toastId });
     } catch (error) {
-      setFormError(
-        error instanceof Error ? error.message : "Couldn't delete your review."
-      );
+      const message =
+        error instanceof Error ? error.message : "Couldn't delete your review.";
+      setFormError(message);
+      toast.error(message, { id: toastId });
       setConfirmingDelete(false);
     } finally {
       setSubmitting(false);

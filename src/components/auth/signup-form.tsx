@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   ArrowRight,
   CircleCheck,
@@ -166,6 +167,7 @@ export function SignupForm() {
     if (Object.keys(nextErrors).length > 0) return;
 
     setPending(true);
+    const toastId = toast.loading("Creating your account...");
     try {
       const image = parseImageUrl(photoUrl);
       const { error } = await authClient.signUp.email({
@@ -176,25 +178,27 @@ export function SignupForm() {
       });
 
       if (error) {
-        setFormError(
-          authErrorMessage(
-            error,
-            "We couldn't create your account. Check your details and try again."
-          )
+        const message = authErrorMessage(
+          error,
+          "We couldn't create your account. Check your details and try again."
         );
+        setFormError(message);
+        toast.error(message, { id: toastId });
         setPending(false);
         return;
       }
 
+      toast.success("Account created successfully.", { id: toastId });
       // Success: the server created the user and set a session cookie —
       // navigate home and keep the button disabled during the transition.
       router.push("/");
     } catch (cause) {
-      setFormError(
+      const message =
         cause instanceof TypeError
           ? NETWORK_ERROR_MESSAGE
-          : "Something went wrong while creating your account. Please try again."
-      );
+          : "Something went wrong while creating your account. Please try again.";
+      setFormError(message);
+      toast.error(message, { id: toastId });
       setPending(false);
     }
   };
@@ -206,11 +210,15 @@ export function SignupForm() {
       onSubmit={handleSubmit}
       noValidate
       aria-busy={busy}
-      className="mt-7 space-y-5"
+      className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:mt-4 sm:grid-cols-2 sm:gap-y-2"
     >
-      {formError && <FormAlert>{formError}</FormAlert>}
+      {formError && (
+        <div className="sm:col-span-2">
+          <FormAlert>{formError}</FormAlert>
+        </div>
+      )}
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <label htmlFor="signup-name" className={AUTH_LABEL_CLASS}>
           Full name
         </label>
@@ -239,7 +247,7 @@ export function SignupForm() {
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <label htmlFor="signup-email" className={AUTH_LABEL_CLASS}>
           Email
         </label>
@@ -269,7 +277,7 @@ export function SignupForm() {
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5 sm:col-span-2">
         <label htmlFor="signup-photo" className={AUTH_LABEL_CLASS}>
           Profile photo{" "}
           <span className="font-normal text-muted-foreground">(optional)</span>
@@ -351,15 +359,14 @@ export function SignupForm() {
         ) : (
           <p
             id="signup-photo-hint"
-            className="text-xs leading-5 text-muted-foreground"
+            className="text-xs leading-4 text-muted-foreground"
           >
-            Paste a direct image URL or upload a JPG, PNG, WEBP or GIF (max 5
-            MB). You can also add or change it later from your profile.
+            Image URL or JPG, PNG, WEBP or GIF up to 5 MB.
           </p>
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <label htmlFor="signup-password" className={AUTH_LABEL_CLASS}>
           Password
         </label>
@@ -396,7 +403,9 @@ export function SignupForm() {
           <p
             id="signup-password-hint"
             className={`flex items-center gap-1.5 text-xs transition-colors ${
-              meetsMinLength ? "text-emerald-600" : "text-muted-foreground"
+              meetsMinLength
+                ? "text-emerald-700 dark:text-emerald-300"
+                : "text-muted-foreground"
             }`}
           >
             <CircleCheck aria-hidden="true" className="size-3.5 shrink-0" />
@@ -405,7 +414,7 @@ export function SignupForm() {
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <label htmlFor="signup-confirm-password" className={AUTH_LABEL_CLASS}>
           Confirm password
         </label>
@@ -442,7 +451,7 @@ export function SignupForm() {
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5 sm:col-span-2">
         <AuthCheckbox
           checked={acceptedTerms}
           disabled={pending}
@@ -458,7 +467,7 @@ export function SignupForm() {
             href="/terms"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-violet-700 underline-offset-4 hover:underline"
+            className="font-medium text-violet-700 underline-offset-4 hover:underline dark:text-violet-300"
           >
             Terms of Service
           </Link>{" "}
@@ -467,7 +476,7 @@ export function SignupForm() {
             href="/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-violet-700 underline-offset-4 hover:underline"
+            className="font-medium text-violet-700 underline-offset-4 hover:underline dark:text-violet-300"
           >
             Privacy Policy
           </Link>
@@ -481,7 +490,7 @@ export function SignupForm() {
       <Button
         type="submit"
         size="lg"
-        className={AUTH_SUBMIT_CLASS}
+        className={`${AUTH_SUBMIT_CLASS} sm:col-span-2`}
         disabled={busy}
         aria-disabled={busy}
       >
@@ -495,7 +504,7 @@ export function SignupForm() {
       </Button>
 
       {/* Social sign-in renders only when the server has Google configured. */}
-      <div className="space-y-3 border-t pt-5">
+      <div className="space-y-3 border-t border-border pt-4 sm:col-span-2">
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="h-px flex-1 bg-border" />
           <span className="text-xs font-medium text-muted-foreground">or</span>
@@ -507,11 +516,11 @@ export function SignupForm() {
         />
       </div>
 
-      <p className="border-t pt-5 text-center text-sm text-muted-foreground">
+      <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground sm:col-span-2">
         Already have an account?{" "}
         <Link
           href="/login"
-          className="font-semibold text-violet-700 underline-offset-4 hover:underline"
+          className="font-semibold text-violet-700 underline-offset-4 hover:underline dark:text-violet-300"
         >
           Sign In
         </Link>

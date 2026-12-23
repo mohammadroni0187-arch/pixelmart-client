@@ -11,6 +11,7 @@ import {
   ShieldOff,
   UserRound,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -106,24 +107,28 @@ export function AdminUsersView() {
     if (busyId) return;
     setBusyId(user._id);
     setFeedback(null);
+    const toastId = toast.loading(`Changing ${user.name}'s role…`);
     try {
       const message = await setUserRole(user._id, nextRole);
       setFeedback({
         tone: "success",
         text: `${user.name} — ${message}`,
       });
+      toast.success(`${user.name} — ${message}`, { id: toastId });
       list.retry();
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error
+          ? cause.message
+          : "Could not change this user's role.";
+      toast.error(errorMessage, { id: toastId });
       if (cause instanceof AdminAuthError || cause instanceof AdminForbiddenError) {
         setForbidden(cause.message);
         return;
       }
       setFeedback({
         tone: "error",
-        text:
-          cause instanceof Error
-            ? cause.message
-            : "Could not change this user's role.",
+        text: errorMessage,
       });
     } finally {
       setBusyId(null);
@@ -134,23 +139,31 @@ export function AdminUsersView() {
     if (busyId) return;
     setBusyId(user._id);
     setFeedback(null);
+    const toastId = toast.loading(
+      user.isBlocked
+        ? `Unblocking ${user.name}…`
+        : `Blocking ${user.name}…`
+    );
     try {
       const message = user.isBlocked
         ? await unblockUser(user._id)
         : await blockUser(user._id);
       setFeedback({ tone: "success", text: `${user.name} — ${message}` });
+      toast.success(`${user.name} — ${message}`, { id: toastId });
       list.retry();
     } catch (cause) {
+      const errorMessage =
+        cause instanceof Error
+          ? cause.message
+          : "Could not update this account.";
+      toast.error(errorMessage, { id: toastId });
       if (cause instanceof AdminAuthError || cause instanceof AdminForbiddenError) {
         setForbidden(cause.message);
         return;
       }
       setFeedback({
         tone: "error",
-        text:
-          cause instanceof Error
-            ? cause.message
-            : "Could not update this account.",
+        text: errorMessage,
       });
     } finally {
       setBusyId(null);

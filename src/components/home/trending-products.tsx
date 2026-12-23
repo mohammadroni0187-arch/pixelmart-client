@@ -81,7 +81,7 @@ export function TrendingProducts() {
 
   return (
     <div>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {state.status === "loading"
           ? Array.from({ length: TRENDING_LIMIT }, (_, index) => (
               <div

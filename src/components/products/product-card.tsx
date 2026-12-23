@@ -13,14 +13,22 @@ import {
 } from "@/components/ui/card";
 import { ProductImage } from "@/components/products/product-image";
 import type { Product } from "@/lib/products";
+import { cn } from "@/lib/utils";
 
 const usdFormatter = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  variant = "default",
+}: {
+  product: Product;
+  variant?: "default" | "explore";
+}) {
   const hasReviews = product.reviewCount > 0;
+  const isExplore = variant === "explore";
   const visibleTags = product.tags.slice(0, 3);
   const remainingTags = product.tags.length - visibleTags.length;
   const detailsHref = `/products/${encodeURIComponent(product._id)}`;
@@ -35,7 +43,14 @@ export function ProductCard({ product }: { product: Product }) {
   const discounted = discountPrice !== null;
 
   return (
-    <Card className="h-full pt-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-foreground/20">
+    <Card
+      className={cn(
+        "h-full min-w-0 pt-0 transition-all",
+        isExplore
+          ? "rounded-xl border border-border/70 bg-linear-to-b from-card via-card to-card [--card-spacing:--spacing(3)] shadow-sm ring-0 duration-200 hover:border-indigo-500/35 hover:shadow-md dark:shadow-sm"
+          : "border-0 bg-linear-to-b from-card to-indigo-500/10 [--card-spacing:--spacing(2)] shadow-lg shadow-indigo-950/5 ring-1 ring-border/80 duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-950/10 hover:ring-indigo-500/30 dark:shadow-indigo-950/25"
+      )}
+    >
       {/*
         Product thumbnail when the seller provided one; otherwise the
         deterministic category cover derived from the real category.
@@ -45,7 +60,12 @@ export function ProductCard({ product }: { product: Product }) {
         category={product.category}
         alt={`${product.title} thumbnail`}
         decorative
-        className="-mx-(--card-spacing) mb-(--card-spacing) aspect-16/10 rounded-t-xl"
+        className={cn(
+          "-mx-(--card-spacing) max-h-40 rounded-t-xl",
+          isExplore
+            ? "aspect-video border-b border-border/60"
+            : "aspect-[2.7]"
+        )}
       />
 
       <CardHeader>
@@ -104,7 +124,7 @@ export function ProductCard({ product }: { product: Product }) {
         </CardContent>
       )}
 
-      <CardFooter className="mt-auto flex-col items-stretch gap-3">
+      <CardFooter className="mt-auto flex-col items-stretch gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-baseline gap-2">
             {discounted ? (

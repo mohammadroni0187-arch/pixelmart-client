@@ -17,7 +17,7 @@ export const metadata: Metadata = {
  */
 export default function ProductsPage() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1728px] px-4 py-10 sm:px-6 lg:px-8">
       <header className="mb-8 max-w-2xl">
         <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
           Marketplace

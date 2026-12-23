@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   ChevronDown,
   LayoutDashboard,
@@ -92,24 +93,28 @@ export function ProfileMenu({
     if (signingOut) return;
     setSigningOut(true);
     setError(null);
+    const toastId = toast.loading("Logging out...");
 
     try {
       const { error: signOutError } = await authClient.signOut();
       if (signOutError) {
-        setError(
-          authErrorMessage(
-            signOutError,
-            "Could not log out. Please try again."
-          )
+        const message = authErrorMessage(
+          signOutError,
+          "Could not log out. Please try again."
         );
+        setError(message);
+        toast.error(message, { id: toastId });
         return;
       }
+      toast.success("Logged out successfully.", { id: toastId });
       setOpen(false);
       onNavigate?.();
       router.replace("/");
       router.refresh();
     } catch {
-      setError("Could not reach PixelMart. Please try again.");
+      const message = "Could not reach PixelMart. Please try again.";
+      setError(message);
+      toast.error(message, { id: toastId });
     } finally {
       setSigningOut(false);
     }
@@ -210,8 +215,8 @@ export function ProfileMenu({
           setOpen((value) => !value);
         }}
         className={cn(
-          "inline-flex h-9 items-center gap-2 rounded-full border bg-background py-1 pr-2.5 pl-1 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-          open && "bg-muted"
+          "inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pr-2.5 pl-1 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+          open && "bg-white/15"
         )}
       >
         <UserAvatar
@@ -220,11 +225,11 @@ export function ProfileMenu({
           decorative
           className="size-7 text-xs"
         />
-        <span className="hidden max-w-28 truncate lg:inline">{user.name}</span>
+        <span className="hidden max-w-28 truncate text-white lg:inline">{user.name}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform",
+            "size-4 shrink-0 text-slate-300 transition-transform",
             open && "rotate-180"
           )}
         />

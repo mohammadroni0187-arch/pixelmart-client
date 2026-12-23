@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { ArrowRight, LoaderCircle, Lock, Mail } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -103,6 +104,7 @@ export function LoginForm() {
     if (Object.keys(nextErrors).length > 0) return;
 
     setPending(true);
+    const toastId = toast.loading("Signing you in...");
     try {
       const { error } = await authClient.signIn.email({
         email: email.trim(),
@@ -111,25 +113,27 @@ export function LoginForm() {
       });
 
       if (error) {
-        setFormError(
-          authErrorMessage(
-            error,
-            "We couldn't sign you in. Check your details and try again."
-          )
+        const message = authErrorMessage(
+          error,
+          "We couldn't sign you in. Check your details and try again."
         );
+        setFormError(message);
+        toast.error(message, { id: toastId });
         setPending(false);
         return;
       }
 
+      toast.success("Signed in successfully.", { id: toastId });
       // Success: the session cookie is set — navigate back to the requested
       // page (or home) and keep the button disabled until the transition completes.
       router.push(redirectTarget);
     } catch (cause) {
-      setFormError(
+      const message =
         cause instanceof TypeError
           ? NETWORK_ERROR_MESSAGE
-          : "Something went wrong while signing you in. Please try again."
-      );
+          : "Something went wrong while signing you in. Please try again.";
+      setFormError(message);
+      toast.error(message, { id: toastId });
       setPending(false);
     }
   };
@@ -139,7 +143,7 @@ export function LoginForm() {
       onSubmit={handleSubmit}
       noValidate
       aria-busy={pending}
-      className="mt-7 space-y-5"
+      className="mt-4 space-y-3.5 sm:mt-5 sm:space-y-4"
     >
       {formError && <FormAlert>{formError}</FormAlert>}
 
@@ -232,7 +236,7 @@ export function LoginForm() {
       </Button>
 
       {/* Social sign-in renders only when the server has Google configured. */}
-      <div className="space-y-3 border-t pt-5">
+      <div className="space-y-3 border-t border-border pt-4">
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="h-px flex-1 bg-border" />
           <span className="text-xs font-medium text-muted-foreground">or</span>
@@ -241,11 +245,11 @@ export function LoginForm() {
         <GoogleSignInButton callbackURL={redirectTarget} />
       </div>
 
-      <p className="border-t pt-5 text-center text-sm text-muted-foreground">
+      <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
         <Link
           href="/signup"
-          className="font-semibold text-violet-700 underline-offset-4 hover:underline"
+          className="font-semibold text-violet-700 underline-offset-4 hover:underline dark:text-violet-300"
         >
           Sign Up
         </Link>

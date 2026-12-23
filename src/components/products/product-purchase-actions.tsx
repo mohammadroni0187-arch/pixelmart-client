@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertCircle,
   CheckCircle2,
@@ -98,6 +99,7 @@ export function ProductPurchaseActions({ product }: { product: Product }) {
 
     setNotice(null);
     setBusyAction("cart");
+    const toastId = toast.loading("Adding product to cart...");
     try {
       await addToCart(product._id);
       notifyCartUpdated();
@@ -108,6 +110,7 @@ export function ProductPurchaseActions({ product }: { product: Product }) {
         body: "This product is saved in your PixelMart cart.",
         showCartLink: true,
       });
+      toast.success("Product added to your cart.", { id: toastId });
     } catch (cause) {
       if (cause instanceof CartAuthError) {
         redirectToLogin();
@@ -139,6 +142,12 @@ export function ProductPurchaseActions({ product }: { product: Product }) {
             ? cause.message
             : "Something went wrong. Please try again.",
       });
+      toast.error(
+        cause instanceof Error
+          ? cause.message
+          : "Could not add this product to your cart.",
+        { id: toastId }
+      );
     } finally {
       setBusyAction(null);
     }

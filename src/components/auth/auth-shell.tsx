@@ -55,10 +55,10 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <div className="grid lg:grid-cols-2">
+    <div className="grid xl:min-h-[calc(100vh-4rem)] xl:grid-cols-[0.72fr_1.28fr]">
       {/* Branded panel */}
       <aside
-        className={`relative isolate hidden overflow-hidden px-8 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-14 xl:py-12 ${BRAND_GRADIENT}`}
+        className={`relative isolate hidden overflow-hidden px-8 py-8 text-white xl:flex xl:flex-col xl:justify-between 2xl:px-12 2xl:py-9 ${BRAND_GRADIENT}`}
       >
         {/* Background grid, glows and rings (decorative) */}
         <div
@@ -107,7 +107,7 @@ export function AuthShell({
           aria-label="PixelMart home"
           className="relative flex w-fit items-center gap-2.5"
         >
-          <span className="flex size-10 items-center justify-center rounded-xl bg-white text-zinc-950 shadow-[0_0_24px_rgba(167,139,250,0.45)]">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-300 text-indigo-950 shadow-[0_0_24px_rgba(167,139,250,0.45)]">
             <ShoppingBag aria-hidden="true" className="size-5" />
           </span>
           <span className="text-xl font-bold tracking-tight">PixelMart</span>
@@ -169,7 +169,7 @@ export function AuthShell({
       </aside>
 
       {/* Form side */}
-      <div className="relative isolate flex flex-col justify-center overflow-hidden bg-linear-to-b from-violet-50/70 via-white to-white px-4 py-8 sm:px-8 sm:py-12 lg:min-h-[calc(100vh-4rem)] xl:px-14">
+      <div className="relative isolate flex flex-col justify-center overflow-hidden bg-linear-to-br from-indigo-100 via-background to-violet-100 px-4 py-4 sm:px-8 sm:py-6 dark:from-indigo-950 dark:via-[#121b3a] dark:to-violet-950 xl:py-6 2xl:px-12">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-32 -right-24 size-80 rounded-full bg-violet-300/20 blur-[100px]"
@@ -179,18 +179,18 @@ export function AuthShell({
           className="pointer-events-none absolute -bottom-32 -left-24 size-72 rounded-full bg-indigo-300/15 blur-[100px]"
         />
 
-        <div className="relative mx-auto w-full max-w-md">
+        <div className="relative mx-auto w-full max-w-xl">
           {/* Compact brand banner for mobile / tablet layouts */}
           <Link
             href="/"
             aria-label="PixelMart home"
-            className={`relative mb-6 flex items-center gap-3 overflow-hidden rounded-2xl px-4 py-3.5 text-white shadow-lg shadow-violet-950/20 lg:hidden ${BRAND_GRADIENT}`}
+            className={`relative mb-3 flex items-center gap-3 overflow-hidden rounded-2xl px-4 py-3 text-white shadow-lg shadow-violet-950/20 xl:hidden ${BRAND_GRADIENT}`}
           >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute -top-10 -right-6 size-28 rounded-full bg-fuchsia-500/30 blur-[40px]"
             />
-            <span className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-zinc-950">
+            <span className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-indigo-300 text-indigo-950">
               <ShoppingBag aria-hidden="true" className="size-5" />
             </span>
             <span className="relative min-w-0">
@@ -203,9 +203,9 @@ export function AuthShell({
             </span>
           </Link>
 
-          <div className="rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-[0_24px_60px_-28px_rgba(46,17,102,0.35)] sm:p-8">
-            <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-            <p className="mt-2 text-muted-foreground">{subtitle}</p>
+          <div className="rounded-3xl border border-border/80 bg-card/95 p-4 text-card-foreground shadow-[0_24px_60px_-28px_rgba(46,17,102,0.3)] ring-1 ring-indigo-500/5 backdrop-blur dark:border-white/10 dark:shadow-[0_24px_60px_-28px_rgba(46,17,102,0.7)] dark:ring-white/5 sm:p-7 2xl:p-8">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
 
             {children}
           </div>
