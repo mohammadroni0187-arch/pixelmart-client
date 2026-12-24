@@ -4,6 +4,19 @@ Frontend web application for **PixelMart**, a digital product marketplace built 
 
 ---
 
+## Live Site
+
+| | URL |
+|---|---|
+| **Frontend (live URL)** | _deployment pending — paste the production URL here before submission_ |
+| **Backend API (live URL)** | _deployment pending — paste the production API URL here before submission_ |
+
+> Replace both placeholders as soon as the deployment exists. During local
+> development the app runs on `http://localhost:3000` (client) against
+> `http://localhost:5000` (server).
+
+---
+
 ## Features
 
 - **Storefront & Discovery**: Live search, six newest approved featured products, sales-ranked trending products, featured creators, AI recommendations sourced from approved listings, verified customer reviews, and a fully filtered Explore page.
@@ -23,6 +36,28 @@ Frontend web application for **PixelMart**, a digital product marketplace built 
 - **UI**: React 19, Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Lucide icons, Framer Motion
 - **Language**: TypeScript 5
 - **Auth Client**: Better Auth React client (`better-auth/react`)
+
+---
+
+## npm Packages
+
+**Runtime dependencies**
+
+| Package | Purpose |
+|---|---|
+| `next` | App Router framework (React 19, Turbopack) |
+| `react`, `react-dom` | UI runtime |
+| `better-auth`, `@better-auth/mongo-adapter` | Authentication client + MongoDB adapter (shared with the server) |
+| `framer-motion` | Viewport reveals and hover animations |
+| `lucide-react` | Icon set (including the X/Twitter mark) |
+| `sonner` | Toast notifications |
+| `tailwind-merge`, `clsx`, `class-variance-authority`, `cn` | Tailwind class utilities |
+| `@base-ui/react` | Headless primitives behind shadcn/ui |
+| `shadcn` | shadcn/ui component tooling |
+| `mongodb` | Types/shared driver utilities |
+| `tw-animate-css` | Tailwind animation helpers |
+
+**Dev dependencies**: `typescript`, `eslint`, `eslint-config-next`, `tailwindcss`, `@tailwindcss/turbopack`, `@types/react`, `@types/react-dom`, `@types/node`, `babel-plugin-react-compiler`.
 
 ---
 

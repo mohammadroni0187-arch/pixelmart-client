@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   ShoppingBag,
   ShoppingCart,
+  Star,
   UserRound,
 } from "lucide-react";
 
@@ -45,6 +46,11 @@ import {
   type CartResponse,
 } from "@/lib/cart";
 import {
+  BuyerDashboardError,
+  fetchBuyerDashboard,
+  type BuyerDashboardResponse,
+} from "@/lib/buyer-dashboard";
+import {
   downloadOrderProduct,
   OrderAuthError,
   OrderForbiddenError,
@@ -59,6 +65,8 @@ const DOWNLOAD_PREVIEW_LIMIT = 4;
 interface OverviewData {
   orders: Order[];
   cart: CartResponse;
+  /** Aggregated stats from GET /api/buyer/dashboard (downloads & reviews). */
+  dashboard: BuyerDashboardResponse;
 }
 
 type OverviewResult =
@@ -69,8 +77,8 @@ type OverviewResult =
 function OverviewSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading buyer overview" className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {[0, 1, 2, 3, 4].map((i) => (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
           <div key={i} className="rounded-2xl border bg-card p-5">
             <Skeleton className="h-4 w-24" />
             <Skeleton className="mt-4 h-8 w-20" />
@@ -119,19 +127,25 @@ export function BuyerOverview() {
     Promise.all([
       fetchAllBuyerOrders(controller.signal),
       fetchCart(controller.signal),
+      fetchBuyerDashboard(controller.signal),
     ])
-      .then(([orders, cart]) => {
+      .then(([orders, cart, dashboard]) => {
         if (!active) return;
         setResult({
           key: currentKey,
           status: "success",
-          data: { orders, cart },
+          data: { orders, cart, dashboard },
         });
       })
       .catch((cause: unknown) => {
         if (!active || isAbortError(cause)) return;
 
         if (cause instanceof OrderAuthError || cause instanceof CartAuthError) {
+          router.replace(LOGIN_REDIRECT);
+          return;
+        }
+
+        if (cause instanceof BuyerDashboardError && cause.status === 401) {
           router.replace(LOGIN_REDIRECT);
           return;
         }
@@ -218,7 +232,8 @@ export function BuyerOverview() {
     );
   }
 
-  const { orders, cart } = result.data;
+  const { orders, cart, dashboard } = result.data;
+  const overview = dashboard.overview;
   const stats = getBuyerStats(orders);
   const purchased = getPurchasedItems(orders);
   const recentOrders = orders.slice(0, RECENT_ORDER_LIMIT);
@@ -227,7 +242,7 @@ export function BuyerOverview() {
   return (
     <div className="space-y-6">
       <section aria-label="Buyer overview stats">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <DashboardStatCard
             label="Total orders"
             value={stats.totalOrders}
@@ -264,6 +279,20 @@ export function BuyerOverview() {
             }
             icon={ShoppingCart}
             accent={cart.summary.itemCount > 0 ? "warning" : "default"}
+          />
+          <DashboardStatCard
+            label="Total downloads"
+            value={overview.downloadableProducts}
+            hint="Unlocked for your account"
+            icon={Download}
+            accent="success"
+          />
+          <DashboardStatCard
+            label="Total reviews"
+            value={overview.totalReviews}
+            hint="Written on your purchases"
+            icon={Star}
+            accent="primary"
           />
         </div>
       </section>

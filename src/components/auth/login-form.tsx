@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -24,6 +24,7 @@ import {
   authErrorMessage,
   NETWORK_ERROR_MESSAGE,
 } from "@/lib/auth-client";
+import { getDashboardPath } from "@/lib/dashboard";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,7 +55,16 @@ type FieldErrors = Partial<Record<"email" | "password", string>>;
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = safeRedirectPath(searchParams.get("redirect"));
+  const rawRedirect = searchParams.get("redirect");
+  const resolvedRedirect = safeRedirectPath(rawRedirect);
+  /**
+   * A valid explicit `?redirect=` target always wins (the guest was heading
+   * somewhere specific). Otherwise the destination is the signed-in user's
+   * role dashboard — never a bare "/".
+   */
+  const explicitRedirect =
+    rawRedirect !== null && resolvedRedirect !== "/" ? resolvedRedirect : null;
+  const redirectTarget = explicitRedirect ?? "/";
   const oauthError = searchParams.get("error");
   const initialFormError = oauthError
     ? authErrorMessage(
@@ -70,6 +80,15 @@ export function LoginForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(initialFormError);
   const [pending, setPending] = useState(false);
+
+  // Signed-in visitors are bounced off /login: they go to their requested
+  // target (if any) or to their role dashboard. This also catches the return
+  // trip from Google's OAuth callback, which lands back on this page.
+  const { data: liveSession, isPending: sessionPending } = authClient.useSession();
+  useEffect(() => {
+    if (sessionPending || !liveSession?.user) return;
+    router.replace(explicitRedirect ?? getDashboardPath(liveSession.user.role));
+  }, [sessionPending, liveSession, router, explicitRedirect]);
 
   const validate = (): FieldErrors => {
     const next: FieldErrors = {};
@@ -106,7 +125,7 @@ export function LoginForm() {
     setPending(true);
     const toastId = toast.loading("Signing you in...");
     try {
-      const { error } = await authClient.signIn.email({
+      const { data, error } = await authClient.signIn.email({
         email: email.trim(),
         password,
         rememberMe,
@@ -124,9 +143,11 @@ export function LoginForm() {
       }
 
       toast.success("Signed in successfully.", { id: toastId });
-      // Success: the session cookie is set — navigate back to the requested
-      // page (or home) and keep the button disabled until the transition completes.
-      router.push(redirectTarget);
+      // Success: the session cookie is set — navigate to the requested page
+      // when one was given, otherwise to the dashboard that matches the
+      // signed-in user's role. The button stays disabled during the
+      // transition.
+      router.push(explicitRedirect ?? getDashboardPath(data?.user?.role));
     } catch (cause) {
       const message =
         cause instanceof TypeError
@@ -242,7 +263,11 @@ export function LoginForm() {
           <span className="text-xs font-medium text-muted-foreground">or</span>
           <span aria-hidden="true" className="h-px flex-1 bg-border" />
         </div>
-        <GoogleSignInButton callbackURL={redirectTarget} />
+        {/* No redirect param: land on /login so the session effect above
+            forwards the user to their role dashboard after OAuth. */}
+        <GoogleSignInButton
+          callbackURL={redirectTarget === "/" ? "/login" : redirectTarget}
+        />
       </div>
 
       <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">

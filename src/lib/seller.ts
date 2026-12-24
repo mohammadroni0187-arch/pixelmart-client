@@ -34,6 +34,14 @@ export interface SellerProduct {
   category: string;
   /** Optional public thumbnail URL; missing/null renders category art. */
   image?: string | null;
+  /** Optional sale price, always strictly below `price`. */
+  discountPrice?: number | null;
+  /** Optional display file type, e.g. "zip" or "pdf". */
+  fileType?: string | null;
+  /** Optional human-readable file size, e.g. "12.4 MB". */
+  fileSize?: string | null;
+  /** Optional public preview gallery (up to 6 URLs). */
+  previewImages?: string[];
   tags: string[];
   status: string;
   rejectionReason: string | null;
@@ -147,6 +155,17 @@ export interface SellerProductInput {
   tags: string[];
   /** Optional public thumbnail URL; `null` clears an existing thumbnail. */
   image?: string | null;
+  /**
+   * Optional sale price strictly below `price`. On update, `null` clears an
+   * existing discount (the server turns it into an explicit $unset).
+   */
+  discountPrice?: number | null;
+  /** Optional display file type; `""` clears it on update. */
+  fileType?: string;
+  /** Optional human-readable file size; `""` clears it on update. */
+  fileSize?: string;
+  /** Optional preview gallery; an empty array clears it on update. */
+  previewImages?: string[];
 }
 
 export interface UploadSellerFileResult {

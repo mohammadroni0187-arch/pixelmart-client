@@ -29,6 +29,7 @@ const PRIVATE_PREFIXES = [
   "/checkout",
   "/orders",
   "/profile",
+  "/dashboard",
 ] as const;
 
 /**
@@ -73,5 +74,6 @@ export const config = {
     "/checkout/:path*",
     "/orders/:path*",
     "/profile/:path*",
+    "/dashboard/:path*",
   ],
 };

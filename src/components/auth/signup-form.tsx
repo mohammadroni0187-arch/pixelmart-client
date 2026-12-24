@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -35,6 +35,7 @@ import {
   authErrorMessage,
   NETWORK_ERROR_MESSAGE,
 } from "@/lib/auth-client";
+import { getDashboardPath } from "@/lib/dashboard";
 import {
   IMAGE_FILE_ACCEPT,
   parseImageUrl,
@@ -43,8 +44,33 @@ import {
 } from "@/lib/images";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Matches the server default (`emailAndPassword.minPasswordLength = 8`). */
-const MIN_PASSWORD_LENGTH = 8;
+/**
+ * Password policy shared with pixelmart-server (`hooks.before` in
+ * `src/config/auth.ts`). The server rejects anything below this bar, so the
+ * form must use the exact same rules and error messages, in the same order:
+ * required → minimum length → uppercase → lowercase.
+ */
+const MIN_PASSWORD_LENGTH = 6;
+const PASSWORD_POLICY = {
+  minLength: MIN_PASSWORD_LENGTH,
+  hasUppercase: /[A-Z]/,
+  hasLowercase: /[a-z]/,
+} as const;
+
+/** First failing password rule, using the server's exact wording. */
+function passwordError(password: string): string | null {
+  if (!password) return "Password is required.";
+  if (password.length < PASSWORD_POLICY.minLength) {
+    return "Password must be at least 6 characters long.";
+  }
+  if (!PASSWORD_POLICY.hasUppercase.test(password)) {
+    return "Password must contain at least one uppercase letter.";
+  }
+  if (!PASSWORD_POLICY.hasLowercase.test(password)) {
+    return "Password must contain at least one lowercase letter.";
+  }
+  return null;
+}
 
 type FieldName =
   | "name"
@@ -80,6 +106,15 @@ export function SignupForm() {
   const parsedPhoto = parseImageUrl(photoUrl);
   const previewImage = parsedPhoto.ok ? parsedPhoto.value : null;
 
+  // Already signed-in visitors never see this form: send them straight to
+  // their role dashboard. Covers hard reloads of /signup and the return from
+  // Google's OAuth callback (which lands back on /signup).
+  const { data: liveSession, isPending: sessionPending } = authClient.useSession();
+  useEffect(() => {
+    if (sessionPending || !liveSession?.user) return;
+    router.replace(getDashboardPath(liveSession.user.role));
+  }, [sessionPending, liveSession, router]);
+
   const validate = (): FieldErrors => {
     const next: FieldErrors = {};
     const trimmedName = name.trim();
@@ -102,10 +137,9 @@ export function SignupForm() {
       next.photo = photoResult.message;
     }
 
-    if (!password) {
-      next.password = "Create a password.";
-    } else if (password.length < MIN_PASSWORD_LENGTH) {
-      next.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+    const passwordProblem = passwordError(password);
+    if (passwordProblem) {
+      next.password = passwordProblem;
     }
 
     if (!confirmPassword) {
@@ -170,7 +204,7 @@ export function SignupForm() {
     const toastId = toast.loading("Creating your account...");
     try {
       const image = parseImageUrl(photoUrl);
-      const { error } = await authClient.signUp.email({
+      const { data, error } = await authClient.signUp.email({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -190,8 +224,9 @@ export function SignupForm() {
 
       toast.success("Account created successfully.", { id: toastId });
       // Success: the server created the user and set a session cookie —
-      // navigate home and keep the button disabled during the transition.
-      router.push("/");
+      // send the brand-new account to its role dashboard (every new account
+      // starts as a buyer) and keep the button disabled during the transition.
+      router.replace(getDashboardPath(data?.user?.role));
     } catch (cause) {
       const message =
         cause instanceof TypeError
@@ -203,7 +238,9 @@ export function SignupForm() {
     }
   };
 
-  const meetsMinLength = password.length >= MIN_PASSWORD_LENGTH;
+  // Green hint only when every password rule passes (mirrors the server).
+  const meetsMinLength =
+    passwordError(password) === null;
 
   return (
     <form
@@ -377,7 +414,7 @@ export function SignupForm() {
             name="password"
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder="At least 6 characters"
             value={password}
             disabled={pending}
             required
@@ -409,7 +446,7 @@ export function SignupForm() {
             }`}
           >
             <CircleCheck aria-hidden="true" className="size-3.5 shrink-0" />
-            Use at least {MIN_PASSWORD_LENGTH} characters.
+            At least 6 characters with an uppercase and a lowercase letter.
           </p>
         )}
       </div>
@@ -511,7 +548,7 @@ export function SignupForm() {
           <span aria-hidden="true" className="h-px flex-1 bg-border" />
         </div>
         <GoogleSignInButton
-          callbackURL="/"
+          callbackURL="/signup"
           label="Sign up with Google"
         />
       </div>

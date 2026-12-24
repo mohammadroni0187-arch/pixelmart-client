@@ -63,9 +63,13 @@ type FieldName =
   | "description"
   | "category"
   | "price"
+  | "discountPrice"
   | "tags"
   | "image"
-  | "file";
+  | "file"
+  | "fileType"
+  | "fileSize"
+  | "previewImages";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 type UploadState =
@@ -193,6 +197,10 @@ export function SellerProductForm(props: ProductFormProps) {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [priceInput, setPriceInput] = useState("");
+  const [discountInput, setDiscountInput] = useState("");
+  const [fileTypeInput, setFileTypeInput] = useState("");
+  const [fileSizeInput, setFileSizeInput] = useState("");
+  const [previewInput, setPreviewInput] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [imageUploading, setImageUploading] = useState(false);
@@ -235,6 +243,12 @@ export function SellerProductForm(props: ProductFormProps) {
         setDescription(product.description);
         setCategory(product.category);
         setPriceInput(String(product.price));
+        setDiscountInput(
+          product.discountPrice != null ? String(product.discountPrice) : ""
+        );
+        setFileTypeInput(product.fileType ?? "");
+        setFileSizeInput(product.fileSize ?? "");
+        setPreviewInput((product.previewImages ?? []).join("\n"));
         setTagsInput(product.tags.join(", "));
         setImageUrl(product.image ?? "");
         setEditResult({ key: editKey, status: "success", product });
@@ -325,6 +339,13 @@ export function SellerProductForm(props: ProductFormProps) {
         size: result.size,
         uploadId: result.uploadId,
       });
+      // Pre-fill the display file type / size from the real upload so the
+      // required fields always match the file that was actually chosen.
+      const nameParts = result.fileName.split(".");
+      const extension =
+        nameParts.length > 1 ? nameParts[nameParts.length - 1].toLowerCase() : "";
+      if (extension) setFileTypeInput(extension);
+      setFileSizeInput(formatFileSize(result.size));
       toast.success(`File uploaded — ${result.fileName}`, { id: toastId });
     } catch (cause) {
       if (uploadRequestRef.current !== requestId) {
@@ -425,13 +446,67 @@ export function SellerProductForm(props: ProductFormProps) {
     }
 
     const price = Number(priceInput);
-    if (
-      priceInput.trim() === "" ||
-      !Number.isFinite(price) ||
-      price < 0.01 ||
-      price > 10000
-    ) {
+    const priceValid =
+      priceInput.trim() !== "" && Number.isFinite(price) && price >= 0.01 && price <= 10000;
+    if (!priceValid) {
       errors.price = "Enter a price between $0.01 and $10,000.";
+    }
+
+    // Optional discount price — mirrors validateDiscountPrice on the server:
+    // a real price strictly below the regular price (or empty to clear it).
+    const trimmedDiscount = discountInput.trim();
+    let discountValue: number | null = null;
+    if (trimmedDiscount !== "") {
+      const parsedDiscount = Number(trimmedDiscount);
+      if (
+        !Number.isFinite(parsedDiscount) ||
+        parsedDiscount < 0.01 ||
+        parsedDiscount > 10000
+      ) {
+        errors.discountPrice = "Enter a discount price between $0.01 and $10,000.";
+      } else {
+        const roundedDiscount = Math.round(parsedDiscount * 100) / 100;
+        if (priceValid && roundedDiscount >= price) {
+          errors.discountPrice = "Discount price must be lower than the regular price.";
+        } else {
+          discountValue = roundedDiscount;
+        }
+      }
+    }
+
+    // File type / size — required for new products (auto-filled from the
+    // upload), optional when editing an existing listing.
+    const trimmedFileType = fileTypeInput.trim().toLowerCase();
+    if (!isEdit && trimmedFileType === "") {
+      errors.fileType = "Enter the file type (e.g. zip or pdf).";
+    } else if (trimmedFileType.length > 20) {
+      errors.fileType = "File type must be 20 characters or fewer.";
+    }
+
+    const trimmedFileSize = fileSizeInput.trim();
+    if (!isEdit && trimmedFileSize === "") {
+      errors.fileSize = "Enter the file size (e.g. 12.4 MB).";
+    } else if (trimmedFileSize.length > 30) {
+      errors.fileSize = "File size must be 30 characters or fewer.";
+    }
+
+    // Optional preview gallery — one public image URL per line, max 6.
+    const previewLines = previewInput
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    const previewUrls: string[] = [];
+    if (previewLines.length > 6) {
+      errors.previewImages = "Provide at most 6 preview images.";
+    } else {
+      for (const line of previewLines) {
+        const parsedPreview = parseImageUrl(line);
+        if (!parsedPreview.ok) {
+          errors.previewImages = parsedPreview.message;
+          break;
+        }
+        if (parsedPreview.value) previewUrls.push(parsedPreview.value);
+      }
     }
 
     const parsedTags = parseTags(tagsInput);
@@ -470,6 +545,21 @@ export function SellerProductForm(props: ProductFormProps) {
         price: Math.round(price * 100) / 100,
         tags: parsedTags.tags,
         image: parsedImage.ok ? parsedImage.value : null,
+        // Edits always send the four optional fields so blanking one clears
+        // it server-side; new products only send the ones actually filled in.
+        ...(isEdit
+          ? {
+              discountPrice: discountValue,
+              fileType: trimmedFileType,
+              fileSize: trimmedFileSize,
+              previewImages: previewUrls,
+            }
+          : {
+              ...(discountValue !== null ? { discountPrice: discountValue } : {}),
+              ...(trimmedFileType !== "" ? { fileType: trimmedFileType } : {}),
+              ...(trimmedFileSize !== "" ? { fileSize: trimmedFileSize } : {}),
+              ...(previewUrls.length > 0 ? { previewImages: previewUrls } : {}),
+            }),
       },
     };
   };
@@ -804,6 +894,189 @@ export function SellerProductForm(props: ProductFormProps) {
                   </p>
                 )}
               </div>
+            </div>
+
+            {/* Sale price + file metadata — all server-validated on submit. */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-2">
+                <label
+                  htmlFor="seller-product-discount"
+                  className={FIELD_LABEL_CLASS}
+                >
+                  Discount price (USD){" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </label>
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground"
+                  >
+                    $
+                  </span>
+                  <Input
+                    id="seller-product-discount"
+                    name="discountPrice"
+                    type="number"
+                    inputMode="decimal"
+                    min="0.01"
+                    max="10000"
+                    step="0.01"
+                    value={discountInput}
+                    onChange={(event) => setDiscountInput(event.target.value)}
+                    placeholder="7.99"
+                    aria-invalid={Boolean(fieldErrors.discountPrice)}
+                    aria-describedby={
+                      fieldErrors.discountPrice
+                        ? "seller-product-discount-error"
+                        : "seller-product-discount-hint"
+                    }
+                    className="h-10 pl-7"
+                  />
+                </div>
+                {fieldErrors.discountPrice ? (
+                  <p
+                    id="seller-product-discount-error"
+                    role="alert"
+                    className={FIELD_ERROR_CLASS}
+                  >
+                    {fieldErrors.discountPrice}
+                  </p>
+                ) : (
+                  <p
+                    id="seller-product-discount-hint"
+                    className={FIELD_HINT_CLASS}
+                  >
+                    Must be lower than the regular price.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="seller-product-file-type"
+                  className={FIELD_LABEL_CLASS}
+                >
+                  File type
+                </label>
+                <Input
+                  id="seller-product-file-type"
+                  name="fileType"
+                  value={fileTypeInput}
+                  onChange={(event) => setFileTypeInput(event.target.value)}
+                  placeholder="zip"
+                  maxLength={20}
+                  aria-invalid={Boolean(fieldErrors.fileType)}
+                  aria-describedby={
+                    fieldErrors.fileType
+                      ? "seller-product-file-type-error"
+                      : "seller-product-file-type-hint"
+                  }
+                  className="h-10"
+                />
+                {fieldErrors.fileType ? (
+                  <p
+                    id="seller-product-file-type-error"
+                    role="alert"
+                    className={FIELD_ERROR_CLASS}
+                  >
+                    {fieldErrors.fileType}
+                  </p>
+                ) : (
+                  <p
+                    id="seller-product-file-type-hint"
+                    className={FIELD_HINT_CLASS}
+                  >
+                    Auto-detected from your upload (e.g. zip, pdf).
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label
+                  htmlFor="seller-product-file-size"
+                  className={FIELD_LABEL_CLASS}
+                >
+                  File size
+                </label>
+                <Input
+                  id="seller-product-file-size"
+                  name="fileSize"
+                  value={fileSizeInput}
+                  onChange={(event) => setFileSizeInput(event.target.value)}
+                  placeholder="12.4 MB"
+                  maxLength={30}
+                  aria-invalid={Boolean(fieldErrors.fileSize)}
+                  aria-describedby={
+                    fieldErrors.fileSize
+                      ? "seller-product-file-size-error"
+                      : "seller-product-file-size-hint"
+                  }
+                  className="h-10"
+                />
+                {fieldErrors.fileSize ? (
+                  <p
+                    id="seller-product-file-size-error"
+                    role="alert"
+                    className={FIELD_ERROR_CLASS}
+                  >
+                    {fieldErrors.fileSize}
+                  </p>
+                ) : (
+                  <p
+                    id="seller-product-file-size-hint"
+                    className={FIELD_HINT_CLASS}
+                  >
+                    Auto-detected from your upload (e.g. 12.4 MB).
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="seller-product-previews"
+                className={FIELD_LABEL_CLASS}
+              >
+                Preview images{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
+              </label>
+              <Textarea
+                id="seller-product-previews"
+                name="previewImages"
+                value={previewInput}
+                onChange={(event) => setPreviewInput(event.target.value)}
+                placeholder={
+                  "https://example.com/preview-1.jpg\nhttps://example.com/preview-2.jpg"
+                }
+                rows={3}
+                aria-invalid={Boolean(fieldErrors.previewImages)}
+                aria-describedby={
+                  fieldErrors.previewImages
+                    ? "seller-product-previews-error"
+                    : "seller-product-previews-hint"
+                }
+              />
+              {fieldErrors.previewImages ? (
+                <p
+                  id="seller-product-previews-error"
+                  role="alert"
+                  className={FIELD_ERROR_CLASS}
+                >
+                  {fieldErrors.previewImages}
+                </p>
+              ) : (
+                <p
+                  id="seller-product-previews-hint"
+                  className={FIELD_HINT_CLASS}
+                >
+                  One direct image URL per line, up to 6. Shown in the product
+                  gallery.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
