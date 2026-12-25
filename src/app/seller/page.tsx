@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 
 import { SellerOverview } from "@/components/seller/seller-overview";
 
+export const instant = false;
+
+
 export const metadata: Metadata = {
   title: "Seller Dashboard | PixelMart",
   description:

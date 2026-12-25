@@ -1,232 +1,322 @@
+
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
-  CircleDollarSign,
-  FileCheck2,
+  CloudUpload,
+  CreditCard,
   Headphones,
   ShieldCheck,
   Sparkles,
-  Upload,
+  TrendingUp,
+  Users,
+  Zap,
 } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
 import { SellerApplicationPanel } from "@/components/seller/seller-application-panel";
 
 export const metadata: Metadata = {
   title: "Become a Seller | PixelMart",
   description:
-    "Apply to sell your digital products on PixelMart. Free to apply, human-reviewed, and creators keep 90% of every sale.",
+    "Start selling your digital products on PixelMart and grow your online business.",
 };
 
-const BENEFITS = [
+const FEATURES = [
   {
-    icon: CircleDollarSign,
-    title: "Keep 90% of every sale",
+    icon: CloudUpload,
+    title: "Easy Product Upload",
     description:
-      "PixelMart takes a flat 10% commission. There are no listing fees, no monthly costs and no hidden deductions.",
+      "Upload your digital products with previews, descriptions, tags and pricing in just a few steps.",
+  },
+  {
+    icon: CreditCard,
+    title: "Secure Payments",
+    description:
+      "A reliable checkout experience helps your customers purchase with confidence.",
   },
   {
     icon: ShieldCheck,
-    title: "Protected, verified payments",
+    title: "Protected Downloads",
     description:
-      "Payments are confirmed server-side by Stripe or SSLCommerz before a sale counts — no chargeback surprises in your numbers.",
-  },
-  {
-    icon: Upload,
-    title: "Private, signed downloads",
-    description:
-      "Your files are stored privately on Cloudinary and only released through short-lived signed links to the buyer who paid.",
+      "Your digital files stay private and are delivered securely to customers after purchase.",
   },
   {
     icon: Headphones,
-    title: "Real feedback on rejections",
+    title: "Seller Support",
     description:
-      "Every rejection includes a reason, and editing a product sends it straight back into the review queue.",
+      "Get help when you need it and manage your products through your seller dashboard.",
   },
-] as const;
+];
 
-const PROCESS = [
-  {
-    icon: FileCheck2,
-    title: "Submit your application",
-    description:
-      "Tell us your store name and what you plan to sell. A human reviews every application.",
-  },
-  {
-    icon: BadgeCheck,
-    title: "List your products",
-    description:
-      "Upload the file, add previews, a description, tags and a price in USD, then send it for review.",
-  },
-  {
-    icon: Sparkles,
-    title: "Start earning",
-    description:
-      "Once approved, your product appears in the marketplace and every verified sale pays out to you.",
-  },
-] as const;
+function SectionHeading({
+  first,
+  second,
+  subtitle,
+}: {
+  first: string;
+  second: string;
+  subtitle: string;
+}) {
+  return (
+    <div className="mb-10">
+      <h2 className="text-3xl font-bold tracking-tight text-[#171321] sm:text-4xl">
+        {first}{" "}
+        <span className="bg-linear-to-r from-[#9D20D9] to-[#6817B9] bg-clip-text text-transparent">
+          {second}
+        </span>
+      </h2>
+      <p className="mt-2 text-base text-[#716B7B]">{subtitle}</p>
+    </div>
+  );
+}
 
 export default function BecomeASellerPage() {
   return (
-    <>
-      <section className="relative isolate overflow-hidden border-b bg-linear-to-br from-[#091127] via-indigo-950 to-violet-950 text-white">
+    <div className="relative overflow-hidden bg-white">
+      {/* Hero background */}
+      <section className="relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_15%_35%,rgba(226,190,255,0.55),transparent_42%),radial-gradient(ellipse_at_85%_15%,rgba(239,207,255,0.55),transparent_38%),linear-gradient(115deg,#FAF1FF_0%,#FFFFFF_52%,#F9F0FF_100%)]">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 grid-lines opacity-70 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_0%,black,transparent)]"
+          className="pointer-events-none absolute -left-24 top-20 size-72 rounded-full bg-[#D9A5FF]/25 blur-[100px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-32 left-1/3 size-[28rem] rounded-full bg-violet-600/20 blur-[120px]"
+          className="pointer-events-none absolute right-0 top-0 size-96 rounded-full bg-[#C66BFF]/15 blur-[110px]"
         />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:px-8 lg:py-24">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-sm text-white/70 backdrop-blur">
-              <Sparkles aria-hidden="true" className="size-3.5 text-amber-300" />
-              For creators
-            </span>
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-20 pt-16 sm:px-8 sm:pb-24 sm:pt-20 lg:grid-cols-[1.08fr_0.92fr] lg:gap-8 lg:px-10 lg:pb-28 lg:pt-20">
+          {/* Left content */}
+          <div className="relative z-10 max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#4B3D55]/20 bg-[#292333]/90 px-4 py-2 text-xs font-medium text-white shadow-sm">
+              <Sparkles className="size-3.5 text-[#E7B7FF]" />
+              1000+ Digital Products
+              <Sparkles className="size-3.5 text-[#E7B7FF]" />
+            </div>
 
-            <h1 className="mt-6 text-4xl leading-[1.05] font-semibold tracking-tight sm:text-5xl">
-              Sell your digital products,{" "}
-              <span className="text-gradient-glow">keep 90% of every sale.</span>
+            <h1 className="mt-7 text-[clamp(3.25rem,6.5vw,5.5rem)] leading-[0.98] font-extrabold tracking-[-0.065em] text-[#171321]">
+              Sell{" "}
+              <span className="bg-linear-to-r from-[#B52CE7] via-[#9224D3] to-[#7116B8] bg-clip-text text-transparent">
+                It
+              </span>
+              <TrendingUp
+                aria-hidden="true"
+                className="ml-3 inline-block size-10 -rotate-12 text-[#171321] sm:size-14"
+                strokeWidth={2.5}
+              />
+              <br />
+              It&apos;s{" "}
+              <span className="bg-linear-to-r from-[#B52CE7] via-[#9224D3] to-[#7116B8] bg-clip-text text-transparent">
+                Easy-Peasy
+              </span>
+              !
             </h1>
 
-            <p className="mt-5 max-w-xl text-lg leading-8 text-white/60">
-              PixelMart is a curated marketplace for templates, source code,
-              graphics, illustrations and documents. Apply once, upload your
-              work and reach buyers who value quality.
+            <p className="mt-7 max-w-xl text-base leading-8 text-[#51495B] sm:text-lg">
+              Sell any digital product you can imagine easier than ever before.
+              Share your creativity with the world and grow your business with
+              PixelMart.
             </p>
 
-            <ul className="mt-9 grid gap-3 sm:grid-cols-2">
-              {BENEFITS.slice(0, 2).map((benefit) => (
-                <li
-                  key={benefit.title}
-                  className="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"
-                >
-                  <benefit.icon
-                    aria-hidden="true"
-                    className="mt-0.5 size-5 shrink-0 text-emerald-300"
-                  />
-                  <div>
-                    <p className="text-sm font-semibold">{benefit.title}</p>
-                    <p className="mt-1 text-sm leading-6 text-white/60">
-                      {benefit.description}
-                    </p>
+            <div className="mt-9 flex flex-wrap items-center gap-5">
+              <div className="flex items-center">
+                <div className="flex -space-x-3">
+                  <div className="flex size-10 items-center justify-center rounded-full border-[3px] border-white bg-[#E5C7FF] text-xs font-bold text-[#64219A]">
+                    PM
                   </div>
-                </li>
-              ))}
-            </ul>
+                  <div className="flex size-10 items-center justify-center rounded-full border-[3px] border-white bg-[#D5C8F8] text-xs font-bold text-[#492A83]">
+                    DS
+                  </div>
+                  <div className="flex size-10 items-center justify-center rounded-full border-[3px] border-white bg-[#B875E7] text-xs font-bold text-white">
+                    +
+                  </div>
+                </div>
+                <span className="ml-3 text-sm font-bold text-[#292333] sm:text-base">
+                  Creator Community
+                </span>
+              </div>
+
+              <Link
+                href="#apply"
+                className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-linear-to-r from-[#A51DDB] to-[#7917C5] px-8 text-base font-bold text-white shadow-[0_9px_25px_rgba(145,28,205,0.25)] transition-all hover:-translate-y-1 hover:shadow-[0_13px_30px_rgba(145,28,205,0.35)]"
+              >
+                Start Selling
+                <ArrowRight className="size-5" />
+              </Link>
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#71677C]">
+              <span className="inline-flex items-center gap-1.5">
+                <BadgeCheck className="size-4 text-[#8D27C9]" />
+                Free application
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="size-4 text-[#8D27C9]" />
+                Secure platform
+              </span>
+            </div>
           </div>
 
-          {/* Application form sits above the fold — it is the point of the page. */}
-          <div id="apply" className="scroll-mt-24 lg:pt-4">
+          
+{/* Right visual */}
+<div className="relative mx-auto flex w-full max-w-[510px] flex-col items-center gap-4 py-3">
+  {/* Decorative dots */}
+  <div
+    aria-hidden="true"
+    className="absolute left-4 top-24 grid grid-cols-4 gap-3 opacity-70"
+  >
+    {Array.from({ length: 16 }).map((_, index) => (
+      <span
+        key={index}
+        className="size-1 rounded-full bg-[#8222B8]"
+      />
+    ))}
+  </div>
+
+  {/* Customer card - above image */}
+  <div className="relative z-10 flex w-full justify-end pr-2 sm:pr-5">
+    <div className="w-[190px] rounded-2xl border border-white/80 bg-white p-4 shadow-[0_12px_35px_rgba(54,29,73,0.13)]">
+      <p className="text-xs font-semibold text-[#8124B9]">
+        Your Customers
+      </p>
+      <div className="mt-2 flex items-center gap-2">
+        <Users className="size-5 text-[#9228C8]" />
+        <span className="text-2xl font-bold text-[#21182A]">
+          Grow
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-[#777080]">
+        Reach more digital buyers
+      </p>
+    </div>
+  </div>
+
+  {/* Portrait image - no text overlay */}
+  <div className="relative z-0 mx-auto aspect-[0.88] w-[72%] overflow-hidden rounded-[22px] bg-linear-to-br from-[#D99BF5] via-[#C27BEA] to-[#A84DD5] shadow-[0_25px_70px_rgba(124,37,174,0.2)] sm:w-[70%]">
+    <Image
+      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=90"
+      alt="Digital creator and online seller"
+      fill
+      unoptimized
+      sizes="(max-width: 768px) 70vw, 360px"
+      className="object-cover object-center"
+    />
+  </div>
+
+  {/* Sales card - below image */}
+  <div className="relative z-10 flex w-full justify-start pl-2 sm:pl-5">
+    <div className="flex w-[190px] items-center gap-3 rounded-2xl border border-white/80 bg-white p-4 shadow-[0_12px_35px_rgba(54,29,73,0.13)]">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F2E3FC] text-[#9228C8]">
+        <TrendingUp className="size-5" />
+      </div>
+      <div>
+        <p className="text-xs font-semibold text-[#8124B9]">
+          Sales summary
+        </p>
+        <p className="mt-1 text-xl font-bold text-[#21182A]">
+          Your store
+        </p>
+        <p className="text-[11px] text-[#777080]">
+          Track your progress
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div
+    aria-hidden="true"
+    className="absolute right-5 top-20 size-3 rounded-full bg-[#A923DE] shadow-[0_0_18px_7px_rgba(169,35,222,0.25)]"
+  />
+</div>
+
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="bg-white px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
+        <div className="mx-auto max-w-7xl">
+          <SectionHeading
+            first="Our"
+            second="Features"
+            subtitle="Best features that boost your business"
+          />
+
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {FEATURES.map((feature) => {
+              const Icon = feature.icon;
+
+              return (
+                <article
+                  key={feature.title}
+                  className="group rounded-2xl border border-[#EEE5F4] bg-white p-6 shadow-[0_5px_25px_rgba(56,24,77,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-[#DDB8F1] hover:shadow-[0_14px_35px_rgba(110,35,150,0.09)]"
+                >
+                  <div className="flex size-12 items-center justify-center rounded-2xl bg-[#F5E9FC] text-[#9224C9] transition-colors group-hover:bg-[#9224C9] group-hover:text-white">
+                    <Icon className="size-6" />
+                  </div>
+
+                  <h3 className="mt-5 text-lg font-bold text-[#21182A]">
+                    {feature.title}
+                  </h3>
+
+                  <p className="mt-2 text-sm leading-7 text-[#777080]">
+                    {feature.description}
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Application */}
+      <section
+        id="apply"
+        className="scroll-mt-28 bg-[linear-gradient(135deg,#FBF5FF_0%,#F5E9FC_100%)] px-5 py-16 sm:px-8 sm:py-20 lg:px-10"
+      >
+        <div className="mx-auto grid max-w-7xl items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+          <div className="max-w-lg">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#E5C9F4] bg-white/80 px-4 py-2 text-xs font-semibold text-[#8124B9]">
+              <Zap className="size-3.5" />
+              Start your seller journey
+            </div>
+
+            <h2 className="mt-5 text-3xl leading-tight font-extrabold tracking-tight text-[#21182A] sm:text-4xl">
+              Ready to turn your creativity into{" "}
+              <span className="bg-linear-to-r from-[#A51DDB] to-[#7116B8] bg-clip-text text-transparent">
+                income?
+              </span>
+            </h2>
+
+            <p className="mt-4 leading-7 text-[#71677C]">
+              Create your seller application and tell us about your digital
+              products. Our team will review your application before you get
+              access to seller features.
+            </p>
+
+            <div className="mt-7 space-y-4">
+              {[
+                "Submit your store information",
+                "Wait for application review",
+                "Get approved and publish products",
+              ].map((item, index) => (
+                <div key={item} className="flex items-center gap-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#9224C9] text-sm font-bold text-white">
+                    {index + 1}
+                  </span>
+                  <span className="text-sm font-medium text-[#40364B]">
+                    {item}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-[26px] border border-white bg-white p-3 shadow-[0_20px_65px_rgba(92,37,122,0.10)] sm:p-5">
             <SellerApplicationPanel />
           </div>
         </div>
       </section>
-
-      <section aria-label="How selling works" className="border-b bg-background">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-              How it works
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              From application to first sale
-            </h2>
-          </div>
-
-          <ol className="mt-12 grid gap-6 sm:grid-cols-3">
-            {PROCESS.map((step, index) => (
-              <li key={step.title}>
-                <div className="h-full rounded-2xl border bg-card p-6">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-950 text-sm font-semibold text-white">
-                      {index + 1}
-                    </span>
-                    <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground ring-1 ring-border">
-                      <step.icon aria-hidden="true" className="size-4.5" />
-                    </span>
-                  </div>
-                  <h3 className="mt-4 font-semibold">{step.title}</h3>
-                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                    {step.description}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section aria-label="Seller benefits" className="border-b bg-muted/25">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-              Why sell here
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Built to protect your work
-            </h2>
-          </div>
-
-          <div className="mt-12 grid gap-6 sm:grid-cols-2">
-            {BENEFITS.map((benefit) => (
-              <div
-                key={benefit.title}
-                className="rounded-2xl border bg-card p-6 transition-shadow duration-200 hover:shadow-md"
-              >
-                <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-foreground ring-1 ring-border">
-                  <benefit.icon aria-hidden="true" className="size-5" />
-                </span>
-                <h3 className="mt-4 font-semibold">{benefit.title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                  {benefit.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-background">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center gap-6 rounded-3xl border bg-card px-6 py-12 text-center sm:px-12">
-            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
-              Already selling somewhere else?
-            </h2>
-            <p className="max-w-xl text-muted-foreground">
-              Bring your catalogue over. Applications are free, reviewed by a
-              person and usually decided within two business days.
-            </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <a
-                href="#apply"
-                className={buttonVariants({
-                  variant: "default",
-                  size: "lg",
-                  className: "h-12 gap-2 px-7",
-                })}
-              >
-                Start your application
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </a>
-              <Link
-                href="/contact"
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "lg",
-                  className: "h-12 px-7",
-                })}
-              >
-                Talk to us first
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }

@@ -152,9 +152,16 @@ export function DashboardShell({
     };
   }, [mobileOpen]);
 
-  if (isPending || !signedIn) {
-    return <DashboardShellSkeleton />;
-  }
+ if (isPending || !signedIn) {
+  return (
+    <>
+      <DashboardShellSkeleton />
+      <div hidden aria-hidden="true">
+        {children}
+      </div>
+    </>
+  );
+}
 
   if (!user || user.role !== role) {
     const ownRole = user?.role;
@@ -194,7 +201,11 @@ export function DashboardShell({
             )}
           </div>
         </div>
+        <div hidden aria-hidden="true">
+  {children}
+</div>
       </div>
+      
     );
   }
 
