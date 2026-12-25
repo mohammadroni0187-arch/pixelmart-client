@@ -4,9 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Flame } from "lucide-react";
 
-import { ProductCard } from "@/components/products/product-card";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { MotionReveal } from "@/components/home/motion-reveal";
+import {
+  ProductShelfCard,
+  ProductShelfSkeleton,
+  shelfGridClass,
+} from "@/components/home/product-shelf-card";
+import { Button } from "@/components/ui/button";
 import { fetchProducts, isAbortError, type Product } from "@/lib/products";
 
 const TRENDING_LIMIT = 4;
@@ -69,7 +73,9 @@ export function TrendingProducts() {
     );
   }
 
+  const loading = state.status === "loading";
   const products = state.status === "ready" ? state.products : [];
+  const gridClassName = shelfGridClass();
 
   if (state.status === "ready" && products.length === 0) {
     return (
@@ -81,35 +87,36 @@ export function TrendingProducts() {
 
   return (
     <div>
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        {state.status === "loading"
-          ? Array.from({ length: TRENDING_LIMIT }, (_, index) => (
-              <div
-                key={index}
-                aria-hidden="true"
-                className="space-y-3 rounded-2xl border bg-card p-4"
-              >
-                <Skeleton className="aspect-16/10 w-full rounded-xl" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
-                <Skeleton className="h-8 w-full rounded-lg" />
+      <div aria-busy={loading} className={gridClassName}>
+        {loading ? (
+          <>
+            <span className="sr-only">Loading trending products…</span>
+            {Array.from({ length: TRENDING_LIMIT }, (_, index) => (
+              <div key={index} className="h-full min-w-0">
+                <ProductShelfSkeleton />
               </div>
-            ))
-          : products.map((product) => (
-              <ProductCard key={product._id} product={product} />
             ))}
+          </>
+        ) : (
+          products.map((product, index) => (
+            <MotionReveal
+              key={product._id}
+              delay={Math.min(index, 3) * 0.06}
+              className="h-full min-w-0"
+            >
+              <ProductShelfCard product={product} />
+            </MotionReveal>
+          ))
+        )}
       </div>
 
-      <div className="mt-8 flex justify-center">
+      <div className="mt-7 flex justify-center">
         <Link
           href="/products?sort=best_selling"
-          className={buttonVariants({
-            variant: "outline",
-            className: "gap-2",
-          })}
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-primary/30 bg-card px-5 text-sm font-semibold text-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary hover:text-primary-foreground hover:shadow-pm-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         >
           <Flame aria-hidden="true" className="size-4" />
-          See all best sellers
+          Explore trending
           <ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       </div>

@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, Search, ShoppingBag, ShoppingCart, X } from "lucide-react";
+import { Menu, Search, ShoppingCart, X } from "lucide-react";
 
 import { ProfileMenu } from "@/components/layout/profile-menu";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { BrandLogo } from "@/components/ui/brand-logo";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { fetchCart } from "@/lib/cart";
 import { isAbortError } from "@/lib/products";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
@@ -19,6 +21,9 @@ const NAV_LINKS = [
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ] as const;
+
+const ICON_BUTTON_CLASS =
+  "size-10 rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -92,28 +97,29 @@ const Navbar = () => {
       );
     }
 
-    const stackClass = stacked ? "flex flex-col gap-2" : "flex items-center gap-2";
-
     return (
-      <div className={stackClass}>
+      <div
+        className={
+          stacked ? "flex flex-col gap-2" : "flex items-center gap-1.5"
+        }
+      >
         <Link
           href="/login"
-          className={buttonVariants({
-            variant: "outline",
-            size: stacked ? "lg" : "sm",
-            className:
-              "justify-start border-white/15 bg-white/10 text-white hover:bg-white/15 hover:text-white",
-          })}
+          className={cn(
+            buttonVariants({ variant: "ghost" }),
+            "h-10 rounded-full px-4 font-semibold text-foreground/80 hover:bg-primary/10 hover:text-primary",
+            stacked && "h-11 w-full justify-center"
+          )}
         >
           Sign In
         </Link>
         <Link
           href="/signup"
-          className={buttonVariants({
-            variant: "default",
-            size: stacked ? "lg" : "sm",
-            className: stacked ? "justify-start" : "",
-          })}
+          className={cn(
+            buttonVariants({ variant: "default" }),
+            "h-10 rounded-full px-4 font-semibold shadow-pm-brand hover:bg-primary/90",
+            stacked && "h-11 w-full justify-center"
+          )}
         >
           Sign Up
         </Link>
@@ -122,61 +128,69 @@ const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#091127]/95 text-white shadow-lg shadow-indigo-950/10 backdrop-blur-xl">
+    <header className="pointer-events-none sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4">
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
+        className="pointer-events-auto mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 rounded-full border border-border/70 bg-card/85 px-2.5 text-foreground shadow-pm-float backdrop-blur-xl supports-[backdrop-filter]:bg-card/75 sm:px-3.5"
       >
-        <Link
-          href="/"
-          className="flex items-center gap-2"
-          onClick={() => setOpen(false)}
-        >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-linear-to-br from-indigo-400 to-violet-500 text-white shadow-lg shadow-indigo-500/25">
-            <ShoppingBag className="size-5" aria-hidden="true" />
-          </span>
-          <span className="bg-linear-to-r from-white to-indigo-200 bg-clip-text text-xl font-bold tracking-tight text-transparent">PixelMart</span>
-        </Link>
+        <BrandLogo onClick={() => setOpen(false)} className="ml-0.5" />
 
-        <div className="hidden items-center gap-4 xl:flex xl:gap-7">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className="whitespace-nowrap text-sm font-medium text-slate-300 transition-colors hover:text-white"
-            >
-              {link.label}
-            </Link>
-          ))}
+        <div className="hidden flex-1 items-center justify-center xl:flex">
+          <div className="flex items-center gap-0.5 rounded-full border border-border/60 bg-muted/55 p-1">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.label}
+                href={link.href}
+                className="inline-flex items-center rounded-full px-3.5 py-2 text-[0.8125rem] font-semibold whitespace-nowrap text-muted-foreground transition-all duration-200 hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <ThemeToggle />
+
           <Link
             href="/products"
             aria-label="Search products"
-            className={buttonVariants({ variant: "ghost", size: "icon", className: "text-slate-300 hover:bg-white/10 hover:text-white" })}
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "icon" }),
+              ICON_BUTTON_CLASS,
+              "hidden sm:inline-flex"
+            )}
           >
-            <Search className="size-5" aria-hidden="true" />
+            <Search
+              aria-hidden="true"
+              className="size-[1.15rem]"
+              strokeWidth={2.1}
+            />
           </Link>
 
           {showCartLink && (
             <Link
               href="/cart"
               aria-label={
-                cartCount > 0 ? `Cart (${cartCount} items)` : "Cart"
+                cartCount > 0
+                  ? `Cart (${cartCount} ${cartCount === 1 ? "item" : "items"})`
+                  : "Cart"
               }
-              className={buttonVariants({
-                variant: "ghost",
-                size: "icon",
-                className: "relative text-slate-300 hover:bg-white/10 hover:text-white",
-              })}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon" }),
+                "relative",
+                ICON_BUTTON_CLASS
+              )}
             >
-              <ShoppingCart className="size-5" aria-hidden="true" />
+              <ShoppingCart
+                aria-hidden="true"
+                className="size-[1.15rem]"
+                strokeWidth={2.1}
+              />
               {cartCount > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-0.5 -right-0.5 flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground tabular-nums"
+                  className="absolute -top-0.5 -right-0.5 flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-bold text-primary-foreground tabular-nums ring-2 ring-card"
                 >
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>
@@ -184,59 +198,101 @@ const Navbar = () => {
             </Link>
           )}
 
+          <div
+            aria-hidden="true"
+            className="mx-1 hidden h-6 w-px bg-border/70 xl:block"
+          />
+
           {/* Desktop profile menu / auth links — hidden below xl. */}
           <div className="hidden xl:flex">{renderAuthControls(false)}</div>
 
           <Button
             variant="ghost"
             size="icon"
-            className="text-slate-300 hover:bg-white/10 hover:text-white xl:hidden"
+            className={cn(ICON_BUTTON_CLASS, "xl:hidden")}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((value) => !value)}
           >
             {open ? (
-              <X className="size-5" aria-hidden="true" />
+              <X
+                aria-hidden="true"
+                className="size-[1.15rem]"
+                strokeWidth={2.1}
+              />
             ) : (
-              <Menu className="size-5" aria-hidden="true" />
+              <Menu
+                aria-hidden="true"
+                className="size-[1.15rem]"
+                strokeWidth={2.1}
+              />
             )}
           </Button>
         </div>
       </nav>
 
       {open && (
-        <div id="mobile-menu" className="border-t border-white/10 bg-[#091127] xl:hidden">
+        <div
+          id="mobile-menu"
+          className="pointer-events-auto mx-auto mt-2 max-w-7xl xl:hidden"
+        >
           <nav
             aria-label="Mobile"
-            className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6"
+            className="flex max-h-[calc(100dvh-6.5rem)] flex-col gap-1 overflow-y-auto rounded-3xl border border-border/70 bg-card/95 p-3 text-card-foreground shadow-pm-float backdrop-blur-xl"
           >
+            <Link
+              href="/products"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-semibold text-foreground/80 transition-colors hover:bg-muted hover:text-foreground sm:hidden"
+            >
+              <Search
+                aria-hidden="true"
+                className="size-4 text-muted-foreground"
+              />
+              Search products
+            </Link>
+
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.label}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+                className="rounded-2xl px-3.5 py-3 text-sm font-semibold text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
               >
                 {link.label}
               </Link>
             ))}
+
             {showCartLink && (
-              <Link
-                href="/cart"
-                onClick={() => setOpen(false)}
-                className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <span>Cart</span>
-                {cartCount > 0 && (
-                  <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground tabular-nums">
-                    {cartCount}
+              <>
+                <div
+                  aria-hidden="true"
+                  className="my-1 h-px bg-border/70"
+                />
+                <Link
+                  href="/cart"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-sm font-semibold text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <span className="flex items-center gap-3">
+                    <ShoppingCart
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground"
+                    />
+                    Cart
                   </span>
-                )}
-              </Link>
+                  {cartCount > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground tabular-nums">
+                      {cartCount > 99 ? "99+" : cartCount}
+                    </span>
+                  )}
+                </Link>
+              </>
             )}
+
             <div
-              className="mt-3 border-t border-white/10 pt-4"
+              className="mt-2 border-t border-border/70 pt-3"
               aria-hidden={isPending ? "true" : undefined}
             >
               {renderAuthControls(true)}

@@ -4,8 +4,6 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Search, Sparkles } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-
 /**
  * Search box rendered inside the home hero.
  *
@@ -33,44 +31,38 @@ export function HeroSearch() {
       onSubmit={handleSubmit}
       role="search"
       aria-label="Search the marketplace"
-      className="mt-8 w-80 max-w-md"
+      className="mt-5 w-full max-w-lg"
     >
       <label htmlFor="hero-search" className="sr-only">
         Search products
       </label>
 
-      <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-white/10 p-1.5 pl-4 backdrop-blur focus-within:border-white/35 focus-within:bg-white/15">
-        <Search aria-hidden="true" className="size-4.5 shrink-0 text-white/50" />
+      <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] p-1.5 pl-4 shadow-[0_20px_45px_-28px_rgba(0,0,0,0.9)] backdrop-blur-xl transition-colors duration-200 focus-within:border-violet-300/60 focus-within:bg-white/[0.11]">
+        <Search aria-hidden="true" className="size-4 shrink-0 text-white/50" />
         <input
           id="hero-search"
           name="q"
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search templates, graphics, source code…"
+          placeholder="Search templates, graphics, code…"
           maxLength={100}
           autoComplete="off"
-          className="h-10 w-full min-w-0 bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none"
+          className="h-9 w-full min-w-0 bg-transparent text-sm text-white placeholder:text-white/45 focus:outline-none"
         />
-        <Button
+        <button
           type="submit"
-          size="sm"
           disabled={submitting}
-          className="h-10 shrink-0 gap-1.5 rounded-xl bg-indigo-300 px-4 text-indigo-950 text-sm font-semibold hover:bg-indigo-200"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-linear-to-r from-violet-500 to-indigo-500 px-4 text-xs font-semibold text-white shadow-[0_10px_24px_-12px_rgba(124,58,237,0.9)] transition-all duration-200 hover:from-violet-400 hover:to-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f2c] disabled:opacity-60 sm:px-5 sm:text-sm"
         >
           {submitting ? (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+            <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
           ) : (
-            <Sparkles aria-hidden="true" className="size-4" />
+            <Sparkles aria-hidden="true" className="size-3.5" />
           )}
           Search
-        </Button>
+        </button>
       </div>
-
-      <p className="mt-3 pl-1 text-xs text-white/45">
-        Try “resume”, “illustration”, “dashboard” or browse by category on the
-        Explore page.
-      </p>
     </form>
   );
 }

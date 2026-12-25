@@ -1,12 +1,11 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import {
   ArrowRight,
   BadgeCheck,
   CircleDollarSign,
   Download,
   FileText,
-  Layers,
+  Rocket,
   Search,
   ShieldCheck,
   Sparkles,
@@ -14,36 +13,44 @@ import {
   Users,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { FeaturedReviews } from "@/components/home/featured-reviews";
 import { AIRecommendations } from "@/components/home/ai-recommendations";
+import { CtaRocket } from "@/components/home/cta-rocket";
 import { FeaturedCreators } from "@/components/home/featured-creators";
 import { FeaturedProducts } from "@/components/home/featured-products";
+import { FeaturedReviews } from "@/components/home/featured-reviews";
 import HeroShowcase from "@/components/home/hero-showcase";
 import { HeroSearch } from "@/components/home/hero-search";
+import { HowPixelMartWorks } from "@/components/home/how-pixelmart-works";
 import { MotionReveal } from "@/components/home/motion-reveal";
+import { RecentlyAdded } from "@/components/home/recently-added";
+import {
+  SectionHeading,
+  sectionActionClass,
+} from "@/components/home/section-heading";
 import { TrendingProducts } from "@/components/home/trending-products";
+import { TrustStrip } from "@/components/home/trust-strip";
 import ProductList from "@/components/products/product-list";
 
 const VALUE_PROPS = [
   {
+    icon: Rocket,
+    title: "Easy to Sell",
+    description: "List your work in minutes.",
+  },
+  {
     icon: BadgeCheck,
-    title: "Hand-approved listings",
-    description:
-      "Every product is reviewed by our team before it appears in the marketplace.",
+    title: "Reviewed Quality",
+    description: "Every product is checked first.",
   },
   {
-    icon: Layers,
-    title: "Independent creators",
-    description:
-      "Discover original work from designers, developers and digital artists.",
+    icon: CircleDollarSign,
+    title: "Clear USD Pricing",
+    description: "Set your price in US dollars.",
   },
   {
-    icon: ShieldCheck,
-    title: "Clear USD pricing",
-    description:
-      "Straightforward prices on every product, always listed in US dollars.",
+    icon: Download,
+    title: "Instant Downloads",
+    description: "Files delivered after purchase.",
   },
 ] as const;
 
@@ -86,456 +93,649 @@ const SELLER_POINTS = [
   },
 ] as const;
 
-const SectionEyebrow = ({ children }: { children: ReactNode }) => (
-  <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-    {children}
-  </p>
-);
+const SECTION_PADDING = "py-10 sm:py-12 lg:py-14";
+const CONTAINER = "mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8";
+
+const EYEBROW_PILL =
+  "mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-primary/10 px-3 py-1 text-[11px] leading-none font-bold tracking-[0.09em] text-primary uppercase";
 
 export default function Home() {
   return (
     <>
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden border-b border-indigo-950/20 bg-[linear-gradient(135deg,#080d20_0%,#111840_54%,#241044_100%)] text-white">
+      {/* 1. Hero — deep navy/blue/purple gradient with laptop visual */}
+      <section
+        aria-labelledby="hero-heading"
+        className="relative isolate -mt-[4.75rem] overflow-hidden border-b border-white/10 bg-[#050822] pt-[4.75rem] text-white sm:-mt-20 sm:pt-20"
+      >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 grid-lines opacity-70 [mask-image:radial-gradient(ellipse_75%_65%_at_50%_0%,black,transparent)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_85%_at_82%_28%,rgba(99,102,241,0.62),transparent_62%),radial-gradient(ellipse_58%_72%_at_10%_8%,rgba(37,99,235,0.34),transparent_62%),radial-gradient(ellipse_65%_62%_at_56%_118%,rgba(124,58,237,0.55),transparent_64%)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-40 left-1/4 size-[30rem] rounded-full bg-violet-600/20 blur-[120px]"
+          className="pointer-events-none absolute inset-0 grid-lines opacity-20 [mask-image:radial-gradient(ellipse_75%_75%_at_50%_30%,black,transparent)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 top-1/3 size-[26rem] rounded-full bg-fuchsia-600/15 blur-[110px]"
+          className="pointer-events-none absolute top-[12%] right-[6%] h-[28rem] w-[36rem] rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(96,165,250,0.35),rgba(129,140,248,0.16)_45%,transparent_72%)] blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 -left-28 h-80 w-[44rem] -rotate-6 rounded-[50%] bg-linear-to-r from-blue-600/35 via-indigo-500/20 to-transparent blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-transparent via-violet-300/40 to-transparent"
         />
 
-        <div className="relative mx-auto grid max-w-[1728px] items-center gap-20 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:px-8 lg:py-24">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 pt-9 pb-10 sm:px-6 sm:pt-11 sm:pb-12 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-5 lg:px-8 lg:pt-10 lg:pb-12 xl:gap-8">
           <div className="min-w-0 max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-sm text-white/70 backdrop-blur">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-1.5 text-[11px] leading-none font-bold tracking-[0.04em] text-white/90 shadow-sm backdrop-blur sm:text-xs">
               <Sparkles aria-hidden="true" className="size-3.5 text-amber-300" />
-              Digital Product Marketplace
+              Your One-Stop Digital Marketplace
             </span>
 
-            <h1 className="mt-6 text-4xl leading-[1.05] font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-              Quality digital products,{" "}
-              <span className="text-gradient-glow">ready to download.</span>
+            <h1
+              id="hero-heading"
+              className="mt-5 text-[2.4rem] leading-[1.02] font-extrabold tracking-[-0.045em] sm:text-[3.15rem] lg:text-[3rem] xl:text-[3.6rem]"
+            >
+              <span className="text-white">Discover.</span>{" "}
+              <span className="bg-linear-to-r from-violet-300 via-fuchsia-300 to-purple-300 bg-clip-text text-transparent">
+                Download.
+              </span>{" "}
+              <span className="bg-linear-to-r from-sky-300 via-cyan-300 to-blue-300 bg-clip-text text-transparent">
+                Grow.
+              </span>
             </h1>
 
-            <p className="mt-5 max-w-xl text-lg leading-8 text-white/60">
-              PixelMart connects independent creators with buyers looking for
-              templates, tools, graphics and more — all in one marketplace.
+            <p className="mt-4 max-w-xl text-[15px] leading-7 text-slate-200/85 sm:text-base sm:leading-7">
+              Premium digital products, templates and resources for creators,
+              developers and businesses — all in one place.
             </p>
 
             <HeroSearch />
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link
                 href="/products"
-                className={buttonVariants({
-                  variant: "default",
-                  size: "lg",
-                  className:
-                    "h-12 gap-2 bg-indigo-300 px-7 text-indigo-950 shadow-lg shadow-indigo-950/25 transition-all hover:-translate-y-0.5 hover:bg-indigo-200",
-                })}
+                className="group/button inline-flex h-12 items-center justify-center gap-2 rounded-full bg-linear-to-r from-violet-500 via-indigo-500 to-blue-500 px-6 text-sm font-bold text-white shadow-[0_18px_40px_-16px_rgba(99,102,241,0.95)] transition-all duration-200 hover:-translate-y-0.5 hover:from-violet-400 hover:via-indigo-400 hover:to-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070b22] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
-                Explore products
-                <ArrowRight aria-hidden="true" className="size-4" />
+                Explore Marketplace
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5 motion-reduce:transition-none"
+                />
               </Link>
               <Link
                 href="/become-a-seller"
-                className={buttonVariants({
-                  variant: "outline",
-                  size: "lg",
-                  className:
-                    "h-12 border-white/25 bg-white/5 px-7 text-white hover:bg-white/10 hover:text-white",
-                })}
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-[#0a1030]/60 px-6 text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#070b22] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
-                Become a seller
+                <Rocket
+                  aria-hidden="true"
+                  className="size-4 text-violet-300"
+                />
+                Become a Seller
               </Link>
             </div>
 
-            <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/10 pt-7 text-sm text-white/60">
-              <li className="flex items-center gap-2">
-                <ShieldCheck aria-hidden="true" className="size-4 text-emerald-300" />
-                Reviewed listings
-              </li>
-              <li className="flex items-center gap-2">
-                <Download aria-hidden="true" className="size-4 text-emerald-300" />
-                Digital downloads
-              </li>
-              <li className="flex items-center gap-2">
-                <BadgeCheck aria-hidden="true" className="size-4 text-emerald-300" />
-                Approved sellers
-              </li>
-            </ul>
+            <div className="mt-7 flex items-center gap-3">
+              <span aria-hidden="true" className="flex shrink-0 -space-x-2.5">
+                <span className="flex size-8 items-center justify-center rounded-full border-2 border-[#0b102b] bg-linear-to-br from-indigo-500 to-violet-600 text-white">
+                  <ShieldCheck className="size-3.5" />
+                </span>
+                <span className="flex size-8 items-center justify-center rounded-full border-2 border-[#0b102b] bg-linear-to-br from-violet-500 to-fuchsia-500 text-white">
+                  <BadgeCheck className="size-3.5" />
+                </span>
+                <span className="flex size-8 items-center justify-center rounded-full border-2 border-[#0b102b] bg-linear-to-br from-sky-500 to-blue-600 text-white">
+                  <Download className="size-3.5" />
+                </span>
+              </span>
+              <p className="text-xs leading-5 text-slate-200/75 sm:text-[13px]">
+                Reviewed listings, approved creators &amp; instant downloads.
+              </p>
+            </div>
           </div>
 
-          <div className="min-w-0 lg:flex lg:justify-end">
+          <div className="w-full min-w-0">
             <HeroShowcase />
           </div>
         </div>
       </section>
 
+      {/* 2. Trust strip + AI recommendations */}
       <section
         aria-labelledby="ai-recommendations-heading"
-        className="relative isolate overflow-hidden border-b border-border/70 bg-linear-to-b from-indigo-500/10 via-accent/10 to-background"
+        className="relative isolate overflow-hidden border-b border-border/60 bg-linear-to-b from-[#f1eeff] via-background to-background dark:from-accent/30 dark:via-background dark:to-background"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-40 left-[10%] size-[28rem] rounded-full bg-indigo-500/10 blur-[120px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-40 bottom-[-12rem] size-[30rem] rounded-full bg-violet-500/10 blur-[130px]"
-        />
-        <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+        <div className="relative mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           <MotionReveal>
-            <h2 id="ai-recommendations-heading" className="sr-only">AI product recommendations</h2>
+            <TrustStrip />
+          </MotionReveal>
+          <MotionReveal delay={0.05}>
+            <h2 id="ai-recommendations-heading" className="sr-only">
+              AI product recommendations
+            </h2>
             <AIRecommendations />
           </MotionReveal>
         </div>
       </section>
 
-      {/* Value props */}
-      <section aria-label="Why PixelMart" className="border-b border-border/70 bg-linear-to-b from-background via-accent/10 to-background">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <SectionEyebrow>Why PixelMart</SectionEyebrow>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              A marketplace built on quality
-            </h2>
-          </div>
-
-          <div className="mt-12 grid gap-6 sm:grid-cols-3">
-            {VALUE_PROPS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl border border-border/80 bg-linear-to-br from-card to-indigo-500/10 p-6 shadow-lg shadow-indigo-950/5 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-950/10"
-                >
-                  <span className="flex size-11 items-center justify-center rounded-xl bg-muted text-foreground ring-1 ring-border">
-                    <Icon aria-hidden="true" className="size-5" />
-                  </span>
-                  <h3 className="mt-4 font-semibold">{item.title}</h3>
-                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                    {item.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
+      {/* 3. Featured products — the six newest approved listings */}
       <section
         id="featured"
         aria-labelledby="featured-heading"
-        className="border-b border-border/70 bg-background"
+        className="scroll-mt-20 border-b border-border/60 bg-background"
       >
-        <div className="mx-auto max-w-[1728px] px-4 py-16 sm:px-6 lg:px-8">
-          <MotionReveal className="mb-9 flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <SectionEyebrow>Featured products</SectionEyebrow>
-              <h2 id="featured-heading" className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-                Fresh from the marketplace
-              </h2>
-              <p className="mt-2.5 text-muted-foreground">
-                The six newest approved products from independent creators.
-              </p>
-            </div>
-            <Link href="/products" className={buttonVariants({ variant: "outline", size: "lg", className: "gap-2" })}>
-              Explore all
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <MotionReveal className="mb-7 sm:mb-8">
+            <SectionHeading
+              id="featured-heading"
+              eyebrow="Featured products"
+              title={
+                <>
+                  Fresh from the{" "}
+                  <span className="pm-text-gradient">marketplace</span>
+                </>
+              }
+              description="The newest approved products from independent creators on PixelMart."
+              action={
+                <Link href="/products" className={sectionActionClass}>
+                  Explore all
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              }
+            />
           </MotionReveal>
           <FeaturedProducts />
         </div>
       </section>
 
-      {/* Products — search + category filtering live in <ProductList /> */}
+      {/* 4. How PixelMart Works */}
+      <HowPixelMartWorks />
+
+      {/* 5. Trending products */}
+      <section
+        id="trending"
+        aria-labelledby="trending-heading"
+        className="scroll-mt-20 border-b border-border/60 bg-background"
+      >
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <MotionReveal className="mb-7 sm:mb-8">
+            <SectionHeading
+              id="trending-heading"
+              eyebrow="Trending now"
+              title={
+                <>
+                  What people are{" "}
+                  <span className="pm-text-gradient">buying</span>
+                </>
+              }
+              description="The most-purchased approved products on the marketplace right now, ranked by real confirmed sales."
+              action={
+                <Link
+                  href="/products?sort=best_selling"
+                  className={sectionActionClass}
+                >
+                  View all products
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              }
+            />
+          </MotionReveal>
+          <TrendingProducts />
+        </div>
+      </section>
+
+      {/* 6. Recently Added */}
+      <section
+        id="recently-added"
+        aria-labelledby="recently-added-heading"
+        className="scroll-mt-20 border-b border-border/60 bg-background"
+      >
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <MotionReveal className="mb-7 sm:mb-8">
+            <SectionHeading
+              id="recently-added-heading"
+              eyebrow="Just landed"
+              title={
+                <>
+                  Recently <span className="pm-text-gradient">Added</span>
+                </>
+              }
+              description="The latest approved products published by independent creators, sorted newest first."
+              action={
+                <Link
+                  href="/products?sort=newest"
+                  className={sectionActionClass}
+                >
+                  View all
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              }
+            />
+          </MotionReveal>
+          <RecentlyAdded />
+        </div>
+      </section>
+
+      {/* 7. Marketplace — search + category filtering live in <ProductList /> */}
       <section
         id="products"
         aria-labelledby="products-heading"
-        className="scroll-mt-16 bg-linear-to-b from-primary/10 via-accent/10 to-background"
+        className="scroll-mt-20 border-b border-border/60 bg-linear-to-b from-primary/[0.045] via-background to-accent/10"
       >
-        <div className="mx-auto max-w-[1728px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <SectionEyebrow>Marketplace</SectionEyebrow>
-              <h2
-                id="products-heading"
-                className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
-              >
-                Explore products
-              </h2>
-              <p className="mt-2.5 text-muted-foreground">
-                Browse approved products from independent creators. Search by name
-                or filter by category.
-              </p>
-            </div>
-            <Link
-              href="/products"
-              className={buttonVariants({
-                variant: "outline",
-                size: "lg",
-                className: "gap-2",
-              })}
-            >
-              View all products
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <MotionReveal className="mb-7 sm:mb-8">
+            <SectionHeading
+              id="products-heading"
+              eyebrow="Marketplace"
+              title={
+                <>
+                  Premium{" "}
+                  <span className="pm-text-gradient">Digital Products</span>
+                </>
+              }
+              description="Explore our collection of approved digital products from independent creators."
+              action={
+                <Link href="/products" className={sectionActionClass}>
+                  View All Products
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+              }
+            />
+          </MotionReveal>
 
           <ProductList />
         </div>
       </section>
 
+      {/* 8. Why Choose PixelMart — creator-growth banner with four feature tiles */}
+      <section
+        id="why-pixelmart"
+        aria-labelledby="why-pixelmart-heading"
+        className="scroll-mt-20 border-b border-border/60 bg-background"
+      >
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <MotionReveal>
+            <div className="pm-panel-dark px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-11">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 grid-lines opacity-30 [mask-image:radial-gradient(ellipse_75%_90%_at_70%_0%,black,transparent)]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-28 right-1/4 size-72 rounded-full bg-violet-500/30 blur-[110px]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-28 -left-16 size-72 rounded-full bg-fuchsia-600/25 blur-[120px]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-16 -bottom-28 size-64 rounded-full border border-white/10 bg-white/[0.035]"
+              />
+
+              <div className="relative grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.55fr)] lg:items-center lg:gap-8 xl:gap-10">
+                <div className="max-w-sm">
+                  <p className="inline-flex items-center gap-2 rounded-full border border-violet-300/30 bg-violet-500/90 px-3 py-1.5 text-[11px] leading-none font-bold tracking-[0.07em] text-white uppercase shadow-sm backdrop-blur">
+                    <Sparkles aria-hidden="true" className="size-3.5 text-amber-200" />
+                    Why Choose PixelMart?
+                  </p>
+                  <h2
+                    id="why-pixelmart-heading"
+                    className="mt-4 text-[2rem] leading-[1.08] font-extrabold tracking-[-0.03em] text-white sm:text-[2.35rem] xl:text-[2.55rem]"
+                  >
+                    Built for Creators,
+                    <br className="hidden sm:block" /> Designed for{" "}
+                    <span className="bg-linear-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent">
+                      Growth
+                    </span>
+                  </h2>
+                  <p className="mt-4 max-w-sm text-sm leading-7 text-indigo-100/75 sm:text-[15px]">
+                    Join independent creators selling digital products on
+                    PixelMart — reviewed listings, clear USD pricing and instant
+                    downloads for every buyer.
+                  </p>
+                  <Link
+                    href="/become-a-seller"
+                    className="group/button mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-r from-violet-500 via-indigo-500 to-fuchsia-500 px-6 text-sm font-bold text-white shadow-[0_16px_34px_-14px_rgba(139,92,246,0.95)] transition-all duration-200 hover:-translate-y-0.5 hover:from-violet-400 hover:via-indigo-400 hover:to-fuchsia-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-950 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  >
+                    Become a Seller
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5 motion-reduce:transition-none"
+                    />
+                  </Link>
+                </div>
+
+                <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                  {VALUE_PROPS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <li
+                        key={item.title}
+                        className="group relative flex h-full min-h-[10.5rem] flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.055] p-4 text-center backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-indigo-300/35 hover:bg-white/[0.09] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-5"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-indigo-300/70 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        />
+                        <span className="flex size-12 items-center justify-center rounded-full border border-indigo-300/20 bg-linear-to-br from-indigo-400/30 via-violet-400/15 to-fuchsia-400/10 text-indigo-50 shadow-[0_0_28px_-6px_rgba(129,140,248,0.65)] ring-1 ring-white/10">
+                          <Icon aria-hidden="true" className="size-5.5" />
+                        </span>
+                        <h3 className="mt-4 text-sm leading-5 font-bold text-white sm:text-[15px]">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1.5 text-xs leading-5 text-indigo-100/70">
+                          {item.description}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          </MotionReveal>
+        </div>
+      </section>
+
+      {/* 9. Featured creators — heading left, live creator spotlight right */}
       <section
         id="creators"
         aria-labelledby="creators-heading"
-        className="border-b border-border/70 bg-background"
+        className="scroll-mt-20 border-b border-border/60 bg-background"
       >
-        <div className="mx-auto max-w-7xl ml-20 px-4 py-16 sm:px-6 lg:px-8">
-          <MotionReveal className="mb-9 max-w-2xl">
-            <SectionEyebrow>Featured creators</SectionEyebrow>
-            <h2 id="creators-heading" className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Meet the people behind the products
-            </h2>
-            <p className="mt-2.5 text-muted-foreground">
-              Creators are ranked by their published products in the marketplace.
-            </p>
-          </MotionReveal>
-          <FeaturedCreators />
-        </div>
-      </section>
-
-      {/* Trending — best-selling approved products, fetched live */}
-      <section
-        id="trending"
-        aria-labelledby="trending-heading"
-        className="border-b border-border/70 bg-linear-to-b from-background to-accent/10"
-      >
-        <div className="mx-auto max-w-[1728px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <SectionEyebrow>Trending now</SectionEyebrow>
-              <h2
-                id="trending-heading"
-                className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
-              >
-                What people are buying
-              </h2>
-              <p className="mt-2.5 text-muted-foreground">
-                The most-purchased approved products on the marketplace right
-                now, ranked by real confirmed sales.
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <div className="grid gap-7 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.9fr)] lg:items-center lg:gap-8">
+            <MotionReveal>
+              <p className={EYEBROW_PILL}>
+                <Sparkles aria-hidden="true" className="size-3.5" />
+                Featured creators
               </p>
-            </div>
-            <Link
-              href="/products?sort=best_selling"
-              className={buttonVariants({
-                variant: "outline",
-                size: "lg",
-                className: "gap-2",
-              })}
-            >
-              View all products
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-          </div>
+              <h2
+                id="creators-heading"
+                className="text-[1.75rem] leading-[1.12] font-extrabold tracking-[-0.03em] text-foreground sm:text-[2rem]"
+              >
+                Meet the people behind the{" "}
+                <span className="pm-text-gradient">products</span>
+              </h2>
+              <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground sm:text-[15px]">
+                Independent creators publishing approved digital products on
+                PixelMart.
+              </p>
+              <Link
+                href="/become-a-seller"
+                className={`${sectionActionClass} mt-5`}
+              >
+                Become a seller
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+            </MotionReveal>
 
-          <TrendingProducts />
+            <div className="min-w-0">
+              <FeaturedCreators />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Customer reviews — public featured reviews, no invented testimonials */}
+      {/* 10. Customer reviews — heading left, three-column review row right */}
       <section
         id="reviews"
         aria-labelledby="reviews-heading"
-        className="border-b border-border/70 bg-linear-to-b from-primary/10 to-accent/10"
+        className="scroll-mt-20 border-b border-border/60 bg-linear-to-b from-background via-[#f3f0ff] to-background dark:via-accent/15"
       >
-        <div className="mx-auto max-w-[1728px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-9 max-w-2xl">
-            <SectionEyebrow>Customer reviews</SectionEyebrow>
-            <h2
-              id="reviews-heading"
-              className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
-            >
-              What buyers are saying
-            </h2>
-            <p className="mt-2.5 text-muted-foreground">
-              Every review below comes from a verified purchase — only buyers
-              who actually paid for a product can leave one.
-            </p>
-          </div>
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <div className="grid gap-7 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.9fr)] lg:items-start lg:gap-8">
+            <MotionReveal>
+              <p className={EYEBROW_PILL}>
+                <Sparkles aria-hidden="true" className="size-3.5" />
+                What Our Users Say
+              </p>
+              <h2
+                id="reviews-heading"
+                className="text-[1.75rem] leading-[1.12] font-extrabold tracking-[-0.03em] text-foreground sm:text-[2rem]"
+              >
+                Trusted by{" "}
+                <span className="pm-text-gradient">buyers</span>
+              </h2>
+              <p className="mt-3 max-w-md text-sm leading-6 text-muted-foreground sm:text-[15px]">
+                Real feedback from verified purchases on PixelMart. Every review
+                below comes from a buyer who paid for the product.
+              </p>
+            </MotionReveal>
 
-          <FeaturedReviews />
+            <div className="min-w-0">
+              <FeaturedReviews />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* How it works */}
+      {/* 11. How it works */}
       <section
+        id="how-it-works"
         aria-labelledby="how-heading"
-        className="border-y border-border/70 bg-background"
+        className="scroll-mt-20 border-b border-border/60 bg-background"
       >
-        <div className="mx-auto max-w-[1728px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <SectionEyebrow>How it works</SectionEyebrow>
-            <h2
-              id="how-heading"
-              className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl"
-            >
-              From browse to download in three steps
-            </h2>
-          </div>
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <MotionReveal>
+            <div className="relative isolate overflow-hidden rounded-3xl border border-primary/12 bg-linear-to-br from-white via-[#f7f5ff] to-[#eef2ff] px-5 py-8 shadow-pm-card sm:px-8 sm:py-10 lg:px-10 dark:border-border/70 dark:from-card dark:via-card dark:to-accent/25">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(99,102,241,0.14)_1px,transparent_1px)] [background-size:24px_24px] [mask-image:linear-gradient(to_bottom_right,black,transparent_70%)]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-violet-500/12 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-indigo-500/10 blur-3xl"
+              />
 
-          <ol className="mt-12 grid gap-6 sm:grid-cols-3">
-            {STEPS.map((step, index) => {
-              const Icon = step.icon;
-              return (
-                <li key={step.title} className="relative">
-                  <div className="h-full rounded-2xl border bg-card p-6">
-                    <div className="flex items-center gap-3">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-sm font-semibold text-white">
-                        {index + 1}
-                      </span>
-                      <span className="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground ring-1 ring-border">
-                        <Icon aria-hidden="true" className="size-4.5" />
-                      </span>
-                    </div>
-                    <h3 className="mt-4 font-semibold">{step.title}</h3>
-                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-                      {step.description}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+              <div className="relative">
+                <SectionHeading
+                  id="how-heading"
+                  eyebrow="How it works"
+                  title={
+                    <>
+                      From browse to download in{" "}
+                      <span className="pm-text-gradient">three steps</span>
+                    </>
+                  }
+                  description="A clear, simple path from finding a product to downloading your files."
+                  align="center"
+                />
+
+                <ol className="relative mt-8 grid auto-rows-fr gap-4 md:grid-cols-3 lg:mt-9 lg:gap-5">
+                  {STEPS.map((step, index) => {
+                    const Icon = step.icon;
+                    return (
+                      <li key={step.title} className="relative h-full">
+                        {index < STEPS.length - 1 && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute top-11 -right-4 z-10 hidden size-8 items-center justify-center rounded-full border border-primary/15 bg-card text-primary shadow-sm md:flex"
+                          >
+                            <ArrowRight className="size-4" />
+                          </span>
+                        )}
+                        <div className="group flex h-full flex-col items-center rounded-2xl border border-border/70 bg-card p-5 text-center shadow-[0_18px_44px_-36px_rgba(30,27,75,0.5)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_24px_52px_-32px_rgba(79,70,229,0.4)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-6">
+                          <div className="flex items-center gap-3">
+                            <span className="flex size-12 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 text-white shadow-pm-brand ring-1 ring-white/25">
+                              <Icon aria-hidden="true" className="size-5.5" />
+                            </span>
+                            <span className="flex size-7 items-center justify-center rounded-full border border-primary/20 bg-primary/[0.07] text-[11px] font-bold text-primary">
+                              0{index + 1}
+                            </span>
+                          </div>
+                          <h3 className="mt-5 text-lg font-bold tracking-tight text-foreground">
+                            {step.title}
+                          </h3>
+                          <p className="mt-2 max-w-xs text-sm leading-6 text-muted-foreground">
+                            {step.description}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+          </MotionReveal>
         </div>
       </section>
 
-      {/* Seller CTA */}
+      {/* 12. Seller CTA — light lavender creator onboarding panel */}
       <section
         id="seller"
         aria-labelledby="seller-heading"
-        className="relative isolate scroll-mt-16 overflow-hidden bg-[linear-gradient(135deg,#080d20_0%,#111840_54%,#241044_100%)] text-white"
+        className="scroll-mt-20 bg-background"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 grid-lines opacity-60 [mask-image:radial-gradient(ellipse_80%_70%_at_70%_50%,black,transparent)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-20 top-1/2 size-[26rem] -translate-y-1/2 rounded-full bg-violet-600/20 blur-[120px]"
-        />
+        <div className={`${CONTAINER} ${SECTION_PADDING}`}>
+          <MotionReveal>
+            <div className="relative isolate overflow-hidden rounded-3xl border border-primary/15 bg-linear-to-br from-white via-[#f6f4ff] to-[#e9e6ff] p-5 text-foreground shadow-pm-card sm:p-8 lg:p-10 dark:border-border/70 dark:from-card dark:via-card dark:to-accent/30">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(99,102,241,0.12)_1px,transparent_1px)] [background-size:24px_24px] [mask-image=linear-gradient(to_bottom_right,black,transparent_65%)]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-violet-500/15 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 -left-10 size-56 rounded-full bg-sky-400/12 blur-3xl"
+              />
 
-        <div className="relative mx-auto grid max-w-[1728px] gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
-          <div>
-            <Badge variant="secondary" className="mb-5 bg-white/10 text-white">
-              <Users aria-hidden="true" />
-              For creators
-            </Badge>
-            <h2
-              id="seller-heading"
-              className="text-3xl font-semibold tracking-tight sm:text-4xl"
-            >
-              Share your work with the world.
-            </h2>
-            <p className="mt-3 max-w-xl text-lg text-white/60">
-              Upload your digital products, submit them for review and reach
-              buyers who value quality work.
-            </p>
-            <div className="mt-8">
-              <Link
-                href="/become-a-seller"
-                className={buttonVariants({
-                  variant: "default",
-                  size: "lg",
-                  className:
-                    "h-12 gap-2 bg-indigo-300 px-7 text-indigo-950 hover:bg-indigo-200",
-                })}
-              >
-                Start selling
-                <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-            </div>
-          </div>
-
-          <ul className="grid gap-4 self-center">
-            {SELLER_POINTS.map((point) => {
-              const Icon = point.icon;
-              return (
-                <li
-                  key={point.title}
-                  className="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur"
-                >
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white">
-                    <Icon aria-hidden="true" className="size-5" />
+              <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:gap-10">
+                <div className="max-w-xl">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/10 px-3 py-1.5 text-[11px] leading-none font-bold tracking-[0.08em] text-primary uppercase">
+                    <Users aria-hidden="true" className="size-3.5" />
+                    For creators
                   </span>
-                  <div>
-                    <h3 className="font-semibold">{point.title}</h3>
-                    <p className="mt-1 text-sm leading-6 text-white/60">
-                      {point.description}
-                    </p>
+                  <h2
+                    id="seller-heading"
+                    className="mt-4 text-[1.9rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-foreground sm:text-[2.35rem]"
+                  >
+                    Share your work with the{" "}
+                    <span className="pm-text-gradient">world.</span>
+                  </h2>
+                  <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground sm:text-[15px]">
+                    Upload your digital products, submit them for review and
+                    reach buyers who value quality work.
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <Link
+                      href="/become-a-seller"
+                      className="group/button inline-flex h-11 items-center justify-center gap-2 rounded-full bg-linear-to-r from-violet-600 to-indigo-600 px-6 text-sm font-bold text-white shadow-pm-brand transition-all duration-200 hover:-translate-y-0.5 hover:from-violet-500 hover:to-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                    >
+                      Start selling
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5 motion-reduce:transition-none"
+                      />
+                    </Link>
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      Grow with PixelMart
+                    </span>
                   </div>
-                </li>
-              );
-            })}
-          </ul>
+                </div>
+
+                <ul className="grid gap-3">
+                  {SELLER_POINTS.map((point) => {
+                    const Icon = point.icon;
+                    return (
+                      <li
+                        key={point.title}
+                        className="group flex items-start gap-4 rounded-2xl border border-border/70 bg-card/90 p-4 shadow-[0_16px_40px_-34px_rgba(30,27,75,0.55)] backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_22px_48px_-32px_rgba(79,70,229,0.38)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-5"
+                      >
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground">
+                          <Icon aria-hidden="true" className="size-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-bold text-foreground sm:text-[15px]">
+                            {point.title}
+                          </h3>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-[13px]">
+                            {point.description}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          </MotionReveal>
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="bg-background">
-        <div className="mx-auto max-w-[1728px] px-4 py-16 sm:px-6 lg:px-8">
-          <div className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#091127] via-indigo-950 to-violet-950 px-6 py-14 text-center text-white sm:px-12">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 grid-lines opacity-60 [mask-image:radial-gradient(ellipse_60%_80%_at_50%_0%,black,transparent)]"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-24 left-1/2 size-80 -translate-x-1/2 rounded-full bg-fuchsia-600/25 blur-[100px]"
-            />
+      {/* 13. Final CTA — blue/purple gradient banner with rocket illustration */}
+      <section aria-labelledby="final-cta-heading" className="bg-background">
+        <div className={`${CONTAINER} pb-14 sm:pb-16 lg:pb-20`}>
+          <MotionReveal>
+            <div className="pm-panel-cta px-5 py-7 sm:px-8 sm:py-8 lg:px-10 lg:py-9">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_36%_80%_at_10%_55%,rgba(125,211,252,0.38),transparent_70%),radial-gradient(ellipse_35%_80%_at_88%_25%,rgba(232,121,249,0.32),transparent_72%)]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 grid-lines opacity-20 [mask-image:radial-gradient(ellipse_70%_100%_at_75%_50%,black,transparent)]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 left-[38%] size-64 rounded-full bg-cyan-300/20 blur-[90px]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-10 -bottom-24 size-60 rounded-full bg-fuchsia-400/25 blur-[80px]"
+              />
 
-            <div className="relative">
-              <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
-                Ready to explore PixelMart?
-              </h2>
-              <p className="mx-auto mt-3 max-w-xl text-white/60">
-                Create a free account to start browsing, or sign in if you
-                already have one.
-              </p>
+              <div className="relative flex flex-col items-center gap-5 text-center lg:flex-row lg:items-center lg:gap-6 lg:text-left xl:gap-8">
+                <div
+                  aria-hidden="true"
+                  className="w-36 shrink-0 sm:w-44 lg:-ml-3 lg:w-40 xl:w-48"
+                >
+                  <CtaRocket className="h-auto w-full drop-shadow-[0_18px_24px_rgba(30,27,75,0.35)]" />
+                </div>
 
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Link
-                  href="/signup"
-                  className={buttonVariants({
-                    variant: "default",
-                    size: "lg",
-                    className:
-                      "h-12 gap-2 bg-indigo-300 px-7 text-indigo-950 hover:bg-indigo-200",
-                  })}
-                >
-                  Create free account
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
-                <Link
-                  href="/login"
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "lg",
-                    className:
-                      "h-12 border-white/25 bg-white/5 px-7 text-white hover:bg-white/10 hover:text-white",
-                  })}
-                >
-                  Sign in
-                </Link>
+                <div className="min-w-0 flex-1">
+                  <h2
+                    id="final-cta-heading"
+                    className="text-[1.85rem] leading-[1.1] font-extrabold tracking-[-0.03em] text-white sm:text-[2.3rem] lg:text-[2.15rem] xl:text-[2.45rem]"
+                  >
+                    Ready to Start Your Journey?
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-indigo-50/85 sm:text-[15px] lg:mx-0">
+                    Join PixelMart today and explore digital products from
+                    independent creators.
+                  </p>
+                </div>
+
+                <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center lg:shrink-0 lg:flex-col xl:flex-row">
+                  <Link
+                    href="/signup"
+                    className="group/button inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-bold text-indigo-950 shadow-[0_16px_35px_-12px_rgba(15,23,42,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-900 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  >
+                    Get Started Free
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5 motion-reduce:transition-none"
+                    />
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="inline-flex h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 text-sm font-bold text-white backdrop-blur transition-all duration-200 hover:-translate-y-0.5 hover:border-white/50 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-900 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                  >
+                    Sign in
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
+          </MotionReveal>
         </div>
       </section>
     </>

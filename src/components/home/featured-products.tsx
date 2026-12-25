@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import { AlertCircle } from "lucide-react";
 
 import { MotionReveal } from "@/components/home/motion-reveal";
-import { ProductCard } from "@/components/products/product-card";
+import {
+  ProductShelfCard,
+  ProductShelfSkeleton,
+  shelfGridClass,
+} from "@/components/home/product-shelf-card";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { fetchProducts, isAbortError, type Product } from "@/lib/products";
 
 const FEATURED_LIMIT = 6;
@@ -39,7 +42,9 @@ export function FeaturedProducts() {
   if (state.status === "error") {
     return (
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-4 py-10 text-center">
-        <AlertCircle aria-hidden="true" className="size-5 text-destructive" />
+        <span className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <AlertCircle aria-hidden="true" className="size-5" />
+        </span>
         <p className="text-sm text-muted-foreground">Featured products could not be loaded.</p>
         <Button type="button" variant="outline" size="sm" onClick={() => setAttempt((value) => value + 1)}>
           Try again
@@ -56,22 +61,32 @@ export function FeaturedProducts() {
     );
   }
 
+  const loading = state.status === "loading";
+  const products = state.status === "ready" ? state.products : [];
+  const gridClassName = shelfGridClass();
+
   return (
-    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-      {state.status === "loading"
-        ? Array.from({ length: FEATURED_LIMIT }, (_, index) => (
-            <div key={index} aria-hidden="true" className="space-y-3 rounded-2xl border bg-card p-4">
-              <Skeleton className="aspect-16/10 w-full rounded-xl" />
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-3 w-1/2" />
-              <Skeleton className="h-8 w-full rounded-lg" />
+    <div aria-busy={loading} className={gridClassName}>
+      {loading ? (
+        <>
+          <span className="sr-only">Loading featured products…</span>
+          {Array.from({ length: FEATURED_LIMIT }, (_, index) => (
+            <div key={index} className="h-full min-w-0">
+              <ProductShelfSkeleton />
             </div>
-          ))
-        : state.products.map((product) => (
-            <MotionReveal key={product._id} hover>
-              <ProductCard product={product} />
-            </MotionReveal>
           ))}
+        </>
+      ) : (
+        products.map((product, index) => (
+          <MotionReveal
+            key={product._id}
+            delay={Math.min(index, 5) * 0.05}
+            className="h-full min-w-0"
+          >
+            <ProductShelfCard product={product} />
+          </MotionReveal>
+        ))
+      )}
     </div>
   );
 }

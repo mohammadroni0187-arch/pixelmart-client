@@ -33,7 +33,7 @@ interface ProfileMenuProps {
 }
 
 const ITEM_CLASS =
-  "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50";
+  "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50";
 
 /**
  * Profile menu shown in the main navbar for every signed-in role.
@@ -183,7 +183,7 @@ export function ProfileMenu({
         {user.email && (
           <p className="truncate text-xs text-muted-foreground">{user.email}</p>
         )}
-        <span className="mt-1.5 inline-flex items-center rounded-full border bg-muted/60 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+        <span className="mt-1.5 inline-flex items-center rounded-full border border-primary/15 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
           {roleLabel}
         </span>
       </div>
@@ -192,9 +192,9 @@ export function ProfileMenu({
 
   if (variant === "stacked") {
     return (
-      <div className="rounded-2xl border bg-muted/20 p-3">
+      <div className="rounded-2xl border border-border/70 bg-muted/40 p-3">
         {renderUserSummary(false)}
-        <div className="mt-2.5 space-y-0.5 border-t pt-2">
+        <div className="mt-2.5 space-y-0.5 border-t border-border/70 pt-2">
           {renderMenuItems()}
         </div>
       </div>
@@ -215,21 +215,21 @@ export function ProfileMenu({
           setOpen((value) => !value);
         }}
         className={cn(
-          "inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pr-2.5 pl-1 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-          open && "bg-white/15"
+          "inline-flex h-10 items-center gap-2 rounded-full border border-border/70 bg-card/70 py-1 pr-2.5 pl-1 text-sm font-medium text-foreground shadow-sm transition-colors hover:border-primary/30 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+          open && "border-primary/30 bg-primary/5"
         )}
       >
         <UserAvatar
           name={user.name}
           image={user.image}
           decorative
-          className="size-7 text-xs"
+          className="size-8 text-xs"
         />
-        <span className="hidden max-w-28 truncate text-white lg:inline">{user.name}</span>
+        <span className="hidden max-w-28 truncate lg:inline">{user.name}</span>
         <ChevronDown
           aria-hidden="true"
           className={cn(
-            "size-4 shrink-0 text-slate-300 transition-transform",
+            "size-4 shrink-0 text-muted-foreground transition-transform",
             open && "rotate-180"
           )}
         />
@@ -240,10 +240,10 @@ export function ProfileMenu({
           id={menuId}
           role="menu"
           aria-label="Profile menu"
-          className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border bg-popover p-1.5 text-popover-foreground shadow-lg"
+          className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-border/70 bg-popover p-1.5 text-popover-foreground shadow-pm-float"
         >
           <div className="px-2 pt-1.5 pb-2.5">{renderUserSummary(true)}</div>
-          <div className="mb-1 h-px bg-border" />
+          <div className="mb-1 h-px bg-border/80" />
           <div className="space-y-0.5">{renderMenuItems()}</div>
         </div>
       )}
