@@ -5,11 +5,11 @@
  * The backend mounts Better Auth at:
  * `${BETTER_AUTH_URL}/api/auth/*`
  *
- * The frontend communicates with:
- * `${NEXT_PUBLIC_API_URL}/api/auth`
+ * In production, the frontend communicates with its own origin.
+ * Next.js rewrites /api/* requests to the Express backend.
  *
- * Credentials are explicitly included so the browser can send
- * and receive authentication cookies across origins.
+ * Credentials are explicitly included so authentication cookies
+ * are sent and received with requests.
  */
 
 import { inferAdditionalFields } from "better-auth/client/plugins";

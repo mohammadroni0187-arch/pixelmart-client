@@ -5,19 +5,17 @@
  * reading `NEXT_PUBLIC_API_URL` itself, so a deployment configures exactly one
  * variable and a misconfiguration fails in exactly one place.
  *
- * Resolution order:
- *   1. `NEXT_PUBLIC_API_URL` — the API origin (`https://api.example.com`).
- *      REQUIRED in production; see the README's deployment section.
- *   2. `/api` — same-origin fallback. Only correct when a reverse proxy in
- *      front of this app forwards `/api/*` to the Express server.
- *   3. `http://localhost:5000` — local development default.
+ * In production browser requests use the frontend origin and Next.js rewrites
+ * `/api/*` to `NEXT_PUBLIC_API_URL`, keeping auth cookies first-party.
+ * Server-side rendering and development use the backend origin directly.
  */
-const RAW_API_URL =
-  process.env.NEXT_PUBLIC_API_URL ??
-  (process.env.NODE_ENV === "production" ? "/api" : "http://localhost:5000");
+const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
-/** Normalised API origin: no trailing slash, always a string. */
-export const API_URL = RAW_API_URL.replace(/\/+$/, "");
+/** Keep browser calls same-origin in production; retain absolute URLs on the server. */
+export const API_URL =
+  process.env.NODE_ENV === "production" && typeof window !== "undefined"
+    ? window.location.origin
+    : RAW_API_URL.replace(/\/+$/, "");
 
 /** Builds an API URL for a path like `/api/cart`. */
 export function apiUrl(path: string): string {

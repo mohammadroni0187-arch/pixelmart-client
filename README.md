@@ -115,10 +115,11 @@ Create `.env` (or `.env.local`) in `pixelmart-client/`:
 
 | Variable | Required | Description |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | Yes | Base URL of `pixelmart-server` (e.g. `http://localhost:5000`) |
-| `BETTER_AUTH_URL` | Recommended | Auth server URL matching backend (`http://localhost:5000`) |
-| `BETTER_AUTH_SECRET` | Recommended | Shared Better Auth secret (never commit actual secrets) |
-| `MONGODB_URI` | Optional | MongoDB URI if using Next-side auth route |
+| `NEXT_PUBLIC_API_URL` | Yes in production | Backend origin used by the production same-origin `/api/*` rewrite; direct backend origin in development |
+
+Configure `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, and `MONGODB_URI` only in
+`pixelmart-server`. In production, `BETTER_AUTH_URL` must be the frontend origin
+because the browser reaches Better Auth through the same-origin API rewrite.
 
 AI provider keys belong only in the backend environment. Set `GEMINI_API_KEY`
 in `pixelmart-server`; never expose these through
@@ -141,8 +142,8 @@ npm start          # Serve production build
 
 ## API & Auth Integration
 
-- All API calls use `credentials: "include"` against `NEXT_PUBLIC_API_URL` (`src/lib/api.ts`).
-- `authClient` (`src/lib/auth-client.ts`) connects to Better Auth on `pixelmart-server` and infers `user.role` and `user.isBlocked`.
+- Production API calls use same-origin `/api/*` and are rewritten by Next.js to `NEXT_PUBLIC_API_URL`; this keeps auth cookies first-party. Development calls use the backend origin directly.
+- `authClient` (`src/lib/auth-client.ts`) connects to the proxied Better Auth endpoints and infers `user.role` and `user.isBlocked`.
 - Private routes (`/profile`, `/cart`, `/checkout`, `/orders/*`, `/buyer/*`, `/seller/*`, `/admin/*`) enforce authentication and role checks and redirect guests to `/login?redirect=...`.
 - Checkout redirects to Stripe's hosted checkout page (`*.stripe.com`), and `/orders/success` verifies payment server-side via `POST /api/payments/stripe/confirm` before displaying a paid status.
 
@@ -151,8 +152,10 @@ npm start          # Serve production build
 ## Deployment
 
 1. Deploy `pixelmart-server` first and note its public HTTPS URL.
-2. Set `NEXT_PUBLIC_API_URL` to your deployed backend URL and ensure the frontend origin is included in the backend's `CLIENT_URL` / `CLIENT_ORIGINS`.
-3. Build and start:
+2. Set the frontend's production `NEXT_PUBLIC_API_URL` to that backend origin.
+3. Set backend `CLIENT_URL` to the frontend origin and `BETTER_AUTH_URL` to that same frontend origin. Keep `API_PUBLIC_URL` pointed at the backend for payment callbacks.
+4. If using Google OAuth, register `{BETTER_AUTH_URL}/api/auth/callback/google` as the Google authorized redirect URI.
+5. Build and start:
    ```bash
    npm ci
    npm run build
