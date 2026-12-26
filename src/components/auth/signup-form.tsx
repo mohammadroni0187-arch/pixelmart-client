@@ -1,6 +1,13 @@
+
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -33,7 +40,9 @@ import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import {
   authClient,
   authErrorMessage,
+  confirmSession,
   NETWORK_ERROR_MESSAGE,
+  SESSION_NOT_SAVED_MESSAGE,
 } from "@/lib/auth-client";
 import { getDashboardPath } from "@/lib/dashboard";
 import {
@@ -44,31 +53,30 @@ import {
 } from "@/lib/images";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/**
- * Password policy shared with pixelmart-server (`hooks.before` in
- * `src/config/auth.ts`). The server rejects anything below this bar, so the
- * form must use the exact same rules and error messages, in the same order:
- * required → minimum length → uppercase → lowercase.
- */
+
 const MIN_PASSWORD_LENGTH = 6;
+
 const PASSWORD_POLICY = {
   minLength: MIN_PASSWORD_LENGTH,
   hasUppercase: /[A-Z]/,
   hasLowercase: /[a-z]/,
 } as const;
 
-/** First failing password rule, using the server's exact wording. */
 function passwordError(password: string): string | null {
   if (!password) return "Password is required.";
+
   if (password.length < PASSWORD_POLICY.minLength) {
     return "Password must be at least 6 characters long.";
   }
+
   if (!PASSWORD_POLICY.hasUppercase.test(password)) {
     return "Password must contain at least one uppercase letter.";
   }
+
   if (!PASSWORD_POLICY.hasLowercase.test(password)) {
     return "Password must contain at least one lowercase letter.";
   }
+
   return null;
 }
 
@@ -79,13 +87,9 @@ type FieldName =
   | "password"
   | "confirmPassword"
   | "terms";
+
 type FieldErrors = Partial<Record<FieldName, string>>;
 
-/**
- * Sign-up form backed by the real Better Auth endpoint
- * `POST /api/auth/sign-up/email` on pixelmart-server. A successful sign-up
- * creates the session immediately (the server returns a session cookie).
- */
 export function SignupForm() {
   const router = useRouter();
 
@@ -100,18 +104,19 @@ export function SignupForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
   const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   const busy = pending || photoUploading;
   const parsedPhoto = parseImageUrl(photoUrl);
   const previewImage = parsedPhoto.ok ? parsedPhoto.value : null;
 
-  // Already signed-in visitors never see this form: send them straight to
-  // their role dashboard. Covers hard reloads of /signup and the return from
-  // Google's OAuth callback (which lands back on /signup).
-  const { data: liveSession, isPending: sessionPending } = authClient.useSession();
+  const { data: liveSession, isPending: sessionPending } =
+    authClient.useSession();
+
   useEffect(() => {
     if (sessionPending || !liveSession?.user) return;
+
     router.replace(getDashboardPath(liveSession.user.role));
   }, [sessionPending, liveSession, router]);
 
@@ -133,11 +138,13 @@ export function SignupForm() {
     }
 
     const photoResult = parseImageUrl(photoUrl);
+
     if (!photoResult.ok) {
       next.photo = photoResult.message;
     }
 
     const passwordProblem = passwordError(password);
+
     if (passwordProblem) {
       next.password = passwordProblem;
     }
@@ -161,13 +168,17 @@ export function SignupForm() {
     );
   };
 
-  const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (
+    event: ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0];
-    // Reset so re-selecting the same file still fires `change`.
+
     event.target.value = "";
+
     if (!file || pending || photoUploading) return;
 
     const fileError = validateImageFile(file);
+
     if (fileError) {
       setErrors((previous) => ({ ...previous, photo: fileError }));
       return;
@@ -175,6 +186,7 @@ export function SignupForm() {
 
     setPhotoUploading(true);
     clearFieldError("photo");
+
     try {
       const uploadedUrl = await uploadImageFile(file, "avatar");
       setPhotoUrl(uploadedUrl);
@@ -193,18 +205,24 @@ export function SignupForm() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     if (busy) return;
 
     setFormError(null);
+
     const nextErrors = validate();
     setErrors(nextErrors);
+
     if (Object.keys(nextErrors).length > 0) return;
 
     setPending(true);
+
     const toastId = toast.loading("Creating your account...");
+
     try {
       const image = parseImageUrl(photoUrl);
-      const { data, error } = await authClient.signUp.email({
+
+      const { error } = await authClient.signUp.email({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -216,31 +234,39 @@ export function SignupForm() {
           error,
           "We couldn't create your account. Check your details and try again."
         );
+
         setFormError(message);
         toast.error(message, { id: toastId });
         setPending(false);
         return;
       }
 
+      // Verify that the browser can retrieve the newly created session.
+      const sessionUser = await confirmSession();
+
+      if (!sessionUser) {
+        setFormError(SESSION_NOT_SAVED_MESSAGE);
+        toast.error(SESSION_NOT_SAVED_MESSAGE, { id: toastId });
+        setPending(false);
+        return;
+      }
+
       toast.success("Account created successfully.", { id: toastId });
-      // Success: the server created the user and set a session cookie —
-      // send the brand-new account to its role dashboard (every new account
-      // starts as a buyer) and keep the button disabled during the transition.
-      router.replace(getDashboardPath(data?.user?.role));
+
+      window.location.assign(getDashboardPath(sessionUser.role));
     } catch (cause) {
       const message =
         cause instanceof TypeError
           ? NETWORK_ERROR_MESSAGE
           : "Something went wrong while creating your account. Please try again.";
+
       setFormError(message);
       toast.error(message, { id: toastId });
       setPending(false);
     }
   };
 
-  // Green hint only when every password rule passes (mirrors the server).
-  const meetsMinLength =
-    passwordError(password) === null;
+  const meetsMinLength = passwordError(password) === null;
 
   return (
     <form
@@ -259,8 +285,10 @@ export function SignupForm() {
         <label htmlFor="signup-name" className={AUTH_LABEL_CLASS}>
           Full name
         </label>
+
         <div className="relative">
           <AuthFieldIcon icon={User} />
+
           <Input
             id="signup-name"
             name="name"
@@ -279,6 +307,7 @@ export function SignupForm() {
             }}
           />
         </div>
+
         {errors.name && (
           <FieldError id="signup-name-error">{errors.name}</FieldError>
         )}
@@ -288,8 +317,10 @@ export function SignupForm() {
         <label htmlFor="signup-email" className={AUTH_LABEL_CLASS}>
           Email
         </label>
+
         <div className="relative">
           <AuthFieldIcon icon={Mail} />
+
           <Input
             id="signup-email"
             name="email"
@@ -309,6 +340,7 @@ export function SignupForm() {
             }}
           />
         </div>
+
         {errors.email && (
           <FieldError id="signup-email-error">{errors.email}</FieldError>
         )}
@@ -319,6 +351,7 @@ export function SignupForm() {
           Profile photo{" "}
           <span className="font-normal text-muted-foreground">(optional)</span>
         </label>
+
         <div className="flex items-center gap-3">
           <UserAvatar
             name={name.trim() || "New member"}
@@ -326,8 +359,10 @@ export function SignupForm() {
             decorative
             className="size-12 text-sm"
           />
+
           <div className="relative min-w-0 flex-1">
             <AuthFieldIcon icon={ImageIcon} />
+
             <Input
               id="signup-photo"
               name="image"
@@ -349,6 +384,7 @@ export function SignupForm() {
             />
           </div>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
@@ -365,6 +401,7 @@ export function SignupForm() {
             )}
             {photoUploading ? "Uploading…" : "Upload image"}
           </Button>
+
           {photoUrl.trim() !== "" && (
             <Button
               type="button"
@@ -381,6 +418,7 @@ export function SignupForm() {
               Remove
             </Button>
           )}
+
           <input
             ref={photoInputRef}
             type="file"
@@ -391,6 +429,7 @@ export function SignupForm() {
             onChange={(event) => void handlePhotoUpload(event)}
           />
         </div>
+
         {errors.photo ? (
           <FieldError id="signup-photo-error">{errors.photo}</FieldError>
         ) : (
@@ -407,8 +446,10 @@ export function SignupForm() {
         <label htmlFor="signup-password" className={AUTH_LABEL_CLASS}>
           Password
         </label>
+
         <div className="relative">
           <AuthFieldIcon icon={Lock} />
+
           <Input
             id="signup-password"
             name="password"
@@ -429,11 +470,13 @@ export function SignupForm() {
               clearFieldError("password");
             }}
           />
+
           <PasswordToggle
             visible={showPassword}
             onToggle={() => setShowPassword((value) => !value)}
           />
         </div>
+
         {errors.password ? (
           <FieldError id="signup-password-error">{errors.password}</FieldError>
         ) : (
@@ -452,11 +495,16 @@ export function SignupForm() {
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="signup-confirm-password" className={AUTH_LABEL_CLASS}>
+        <label
+          htmlFor="signup-confirm-password"
+          className={AUTH_LABEL_CLASS}
+        >
           Confirm password
         </label>
+
         <div className="relative">
           <AuthFieldIcon icon={Lock} />
+
           <Input
             id="signup-confirm-password"
             name="confirmPassword"
@@ -476,11 +524,13 @@ export function SignupForm() {
               clearFieldError("confirmPassword");
             }}
           />
+
           <PasswordToggle
             visible={showPassword}
             onToggle={() => setShowPassword((value) => !value)}
           />
         </div>
+
         {errors.confirmPassword && (
           <FieldError id="signup-confirm-error">
             {errors.confirmPassword}
@@ -519,6 +569,7 @@ export function SignupForm() {
           </Link>
           .
         </AuthCheckbox>
+
         {errors.terms && (
           <FieldError id="signup-terms-error">{errors.terms}</FieldError>
         )}
@@ -532,21 +583,23 @@ export function SignupForm() {
         aria-disabled={busy}
       >
         {pending && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+
         {pending
           ? "Creating account…"
           : photoUploading
             ? "Uploading photo…"
             : "Create Account"}
+
         {!busy && <ArrowRight aria-hidden="true" />}
       </Button>
 
-      {/* Social sign-in renders only when the server has Google configured. */}
       <div className="space-y-3 border-t border-border pt-4 sm:col-span-2">
         <div className="flex items-center gap-3">
           <span aria-hidden="true" className="h-px flex-1 bg-border" />
           <span className="text-xs font-medium text-muted-foreground">or</span>
           <span aria-hidden="true" className="h-px flex-1 bg-border" />
         </div>
+
         <GoogleSignInButton
           callbackURL="/signup"
           label="Sign up with Google"

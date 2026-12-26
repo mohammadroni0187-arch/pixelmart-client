@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -22,7 +23,9 @@ import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import {
   authClient,
   authErrorMessage,
+  confirmSession,
   NETWORK_ERROR_MESSAGE,
+  SESSION_NOT_SAVED_MESSAGE,
 } from "@/lib/auth-client";
 import { getDashboardPath } from "@/lib/dashboard";
 
@@ -35,7 +38,9 @@ function safeRedirectPath(raw: string | null): string {
 
   try {
     const parsed = new URL(raw, "http://localhost");
+
     if (parsed.origin !== "http://localhost") return "/";
+
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return "/";
@@ -44,28 +49,22 @@ function safeRedirectPath(raw: string | null): string {
 
 type FieldErrors = Partial<Record<"email" | "password", string>>;
 
-/**
- * Sign-in form backed by the real Better Auth endpoint
- * `POST /api/auth/sign-in/email` on pixelmart-server.
- *
- * "Remember me" maps to the route's `rememberMe` body field. There is no
- * forgot-password link because the server has no password recovery flow
- * configured.
- */
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+
   const rawRedirect = searchParams.get("redirect");
   const resolvedRedirect = safeRedirectPath(rawRedirect);
-  /**
-   * A valid explicit `?redirect=` target always wins (the guest was heading
-   * somewhere specific). Otherwise the destination is the signed-in user's
-   * role dashboard — never a bare "/".
-   */
+
   const explicitRedirect =
-    rawRedirect !== null && resolvedRedirect !== "/" ? resolvedRedirect : null;
+    rawRedirect !== null && resolvedRedirect !== "/"
+      ? resolvedRedirect
+      : null;
+
   const redirectTarget = explicitRedirect ?? "/";
+
   const oauthError = searchParams.get("error");
+
   const initialFormError = oauthError
     ? authErrorMessage(
         { code: oauthError },
@@ -78,16 +77,23 @@ export function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(initialFormError);
+  const [formError, setFormError] = useState<string | null>(
+    initialFormError
+  );
   const [pending, setPending] = useState(false);
 
-  // Signed-in visitors are bounced off /login: they go to their requested
-  // target (if any) or to their role dashboard. This also catches the return
-  // trip from Google's OAuth callback, which lands back on this page.
-  const { data: liveSession, isPending: sessionPending } = authClient.useSession();
+  // Redirect users who already have an active session.
+  const {
+    data: liveSession,
+    isPending: sessionPending,
+  } = authClient.useSession();
+
   useEffect(() => {
     if (sessionPending || !liveSession?.user) return;
-    router.replace(explicitRedirect ?? getDashboardPath(liveSession.user.role));
+
+    router.replace(
+      explicitRedirect ?? getDashboardPath(liveSession.user.role)
+    );
   }, [sessionPending, liveSession, router, explicitRedirect]);
 
   const validate = (): FieldErrors => {
@@ -109,23 +115,32 @@ export function LoginForm() {
 
   const clearFieldError = (field: keyof FieldErrors) => {
     setErrors((previous) =>
-      previous[field] ? { ...previous, [field]: undefined } : previous
+      previous[field]
+        ? { ...previous, [field]: undefined }
+        : previous
     );
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
+
     if (pending) return;
 
     setFormError(null);
+
     const nextErrors = validate();
     setErrors(nextErrors);
+
     if (Object.keys(nextErrors).length > 0) return;
 
     setPending(true);
+
     const toastId = toast.loading("Signing you in...");
+
     try {
-      const { data, error } = await authClient.signIn.email({
+      const { error } = await authClient.signIn.email({
         email: email.trim(),
         password,
         rememberMe,
@@ -136,23 +151,35 @@ export function LoginForm() {
           error,
           "We couldn't sign you in. Check your details and try again."
         );
+
         setFormError(message);
         toast.error(message, { id: toastId });
         setPending(false);
         return;
       }
 
+      // Verify that the browser actually has an active session.
+      const sessionUser = await confirmSession();
+
+      if (!sessionUser) {
+        setFormError(SESSION_NOT_SAVED_MESSAGE);
+        toast.error(SESSION_NOT_SAVED_MESSAGE, { id: toastId });
+        setPending(false);
+        return;
+      }
+
       toast.success("Signed in successfully.", { id: toastId });
-      // Success: the session cookie is set — navigate to the requested page
-      // when one was given, otherwise to the dashboard that matches the
-      // signed-in user's role. The button stays disabled during the
-      // transition.
-      router.push(explicitRedirect ?? getDashboardPath(data?.user?.role));
+
+      // Reload the page with the verified session cookie.
+      window.location.assign(
+        explicitRedirect ?? getDashboardPath(sessionUser.role)
+      );
     } catch (cause) {
       const message =
         cause instanceof TypeError
           ? NETWORK_ERROR_MESSAGE
           : "Something went wrong while signing you in. Please try again.";
+
       setFormError(message);
       toast.error(message, { id: toastId });
       setPending(false);
@@ -172,8 +199,10 @@ export function LoginForm() {
         <label htmlFor="login-email" className={AUTH_LABEL_CLASS}>
           Email
         </label>
+
         <div className="relative">
           <AuthFieldIcon icon={Mail} />
+
           <Input
             id="login-email"
             name="email"
@@ -186,15 +215,20 @@ export function LoginForm() {
             required
             className={AUTH_INPUT_CLASS}
             aria-invalid={errors.email ? true : undefined}
-            aria-describedby={errors.email ? "login-email-error" : undefined}
+            aria-describedby={
+              errors.email ? "login-email-error" : undefined
+            }
             onChange={(event) => {
               setEmail(event.target.value);
               clearFieldError("email");
             }}
           />
         </div>
+
         {errors.email && (
-          <FieldError id="login-email-error">{errors.email}</FieldError>
+          <FieldError id="login-email-error">
+            {errors.email}
+          </FieldError>
         )}
       </div>
 
@@ -202,8 +236,10 @@ export function LoginForm() {
         <label htmlFor="login-password" className={AUTH_LABEL_CLASS}>
           Password
         </label>
+
         <div className="relative">
           <AuthFieldIcon icon={Lock} />
+
           <Input
             id="login-password"
             name="password"
@@ -223,13 +259,19 @@ export function LoginForm() {
               clearFieldError("password");
             }}
           />
+
           <PasswordToggle
             visible={showPassword}
-            onToggle={() => setShowPassword((value) => !value)}
+            onToggle={() =>
+              setShowPassword((value) => !value)
+            }
           />
         </div>
+
         {errors.password && (
-          <FieldError id="login-password-error">{errors.password}</FieldError>
+          <FieldError id="login-password-error">
+            {errors.password}
+          </FieldError>
         )}
       </div>
 
@@ -241,7 +283,6 @@ export function LoginForm() {
         >
           Remember me
         </AuthCheckbox>
-        {/* No forgot-password link: pixelmart-server has no recovery flow. */}
       </div>
 
       <Button
@@ -251,22 +292,37 @@ export function LoginForm() {
         disabled={pending}
         aria-disabled={pending}
       >
-        {pending && <LoaderCircle aria-hidden="true" className="animate-spin" />}
+        {pending && (
+          <LoaderCircle
+            aria-hidden="true"
+            className="animate-spin"
+          />
+        )}
+
         {pending ? "Signing in…" : "Sign In"}
+
         {!pending && <ArrowRight aria-hidden="true" />}
       </Button>
 
-      {/* Social sign-in renders only when the server has Google configured. */}
       <div className="space-y-3 border-t border-border pt-4">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="h-px flex-1 bg-border" />
-          <span className="text-xs font-medium text-muted-foreground">or</span>
-          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+          <span
+            aria-hidden="true"
+            className="h-px flex-1 bg-border"
+          />
+          <span className="text-xs font-medium text-muted-foreground">
+            or
+          </span>
+          <span
+            aria-hidden="true"
+            className="h-px flex-1 bg-border"
+          />
         </div>
-        {/* No redirect param: land on /login so the session effect above
-            forwards the user to their role dashboard after OAuth. */}
+
         <GoogleSignInButton
-          callbackURL={redirectTarget === "/" ? "/login" : redirectTarget}
+          callbackURL={
+            redirectTarget === "/" ? "/login" : redirectTarget
+          }
         />
       </div>
 

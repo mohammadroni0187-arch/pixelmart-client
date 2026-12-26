@@ -59,7 +59,10 @@ export function GoogleSignInButton({
       const targetPath =
         callbackURL && callbackURL.startsWith("/") ? callbackURL : "/";
 
-      const { error: signInError } = await authClient.signIn.social({
+      const {
+        data: signInData,
+        error: signInError,
+      } = await authClient.signIn.social({
         provider: "google",
         callbackURL: origin ? `${origin}${targetPath}` : targetPath,
         ...(origin ? { errorCallbackURL: `${origin}/login` } : {}),
@@ -71,7 +74,20 @@ export function GoogleSignInButton({
         setError(message);
         toast.error(message, { id: toastId });
         setPending(false);
+        return;
       }
+
+      if (!signInData?.url) {
+        // A 200 without a redirect target means Google was never reached —
+        // resolve the loading toast as an error instead of leaving it
+        // spinning forever.
+        const message = "Google sign-in could not be started. Please try again.";
+        setError(message);
+        toast.error(message, { id: toastId });
+        setPending(false);
+        return;
+      }
+
       // On success Better Auth redirects the browser to Google, so the
       // button stays disabled until the navigation happens.
     } catch (cause) {

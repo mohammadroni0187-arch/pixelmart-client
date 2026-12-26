@@ -130,3 +130,28 @@ export function authErrorMessage(
 
   return fallback;
 }
+
+/**
+ * Proves that a credential sign-in actually produced a retrievable session.
+ *
+ * A 200 from `/sign-in/email` is not enough to claim success: if the browser
+ * dropped the session cookie (cross-site cookie blocking, wrong domain, a
+ * failed proxy hop), no session exists even though the server "succeeded".
+ * The UI must only show a success toast when `GET /api/auth/get-session`
+ * returns the signed-in user on the next request.
+ */
+
+export async function confirmSession() {
+  try {
+    const { data } = await authClient.getSession({
+      query: { disableCookieCache: true },
+      fetchOptions: { cache: "no-store" },
+    });
+    return data?.user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const SESSION_NOT_SAVED_MESSAGE =
+  "Your credentials were accepted, but your browser did not keep the session. Check that cookies are allowed for this site and try again.";
